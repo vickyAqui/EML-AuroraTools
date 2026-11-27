@@ -81,6 +81,12 @@
     </a>
   {/if}
 
+  {#if user.p_filesUpdater > 0 || user.isAdmin}
+    <a href="/dashboard/aurora" class:active={page.url.pathname == '/dashboard/aurora'}>
+      <i class="fa-solid fa-star"></i>Aurora Admin
+    </a>
+  {/if}
+
   {#if user.p_bootstraps}
     <a href="/dashboard/bootstraps" class:active={page.url.pathname == '/dashboard/bootstraps'}>
       <i class="fa-solid fa-arrows-rotate"></i>Bootstraps

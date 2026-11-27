@@ -18,6 +18,67 @@
 
 ---
 
+## Aurora Admin
+
+Este repositório é o fork `vickyAqui/EML-AuroraTools` do EML AdminTool: mantém login por PIN,
+usuários e permissões, e acrescenta o painel **Aurora Admin** em `/dashboard/aurora`.
+Os arquivos do modpack são guardados como assets da release `modpack` do repositório
+`vickyAqui/aurora-launcher`. O launcher **não muda**: continua lendo
+`https://github.com/vickyAqui/aurora-launcher/releases/download/modpack/modpack.json`.
+
+O disco do servidor não é usado para o modpack, então o painel pode rodar em um
+**Render Web Service free** (sem cartão, filesystem efêmero) com **Postgres externo (Neon free)**.
+A hibernação do plano free só deixa o primeiro acesso ao painel mais lento; os jogadores
+baixam direto da CDN do GitHub e não são afetados.
+
+### Permissões
+
+O menu **Aurora Admin** e todas as rotas `/api/aurora/*` exigem login e a permissão
+**Files Updater** (`p_filesUpdater > 0`) ou admin. As demais funcionalidades do AdminTool
+continuam intactas. Usuários com permissão só por perfil de jogo não ganham acesso ao
+painel Aurora — use a flag `Files Updater` da conta.
+
+### Variáveis de ambiente
+
+Configure no painel do host (ou no `.env` local), **nunca no repositório, no chat ou no navegador**:
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `GH_TOKEN` | sim (para Aurora Admin) | Token **fine-grained** do GitHub com `Contents: read/write` **apenas** no repositório do modpack. Use um placeholder como `SEU_TOKEN_AQUI` em documentos; o valor real fica só como segredo do serviço. |
+| `GH_REPO` | não | Repo das releases. Default: `vickyAqui/aurora-launcher`. |
+| `MODPACK_TAG` | não | Tag da release. Default: `modpack`. |
+| `GITHUB_API_URL` | não | Endpoint da API, para GitHub Enterprise. Default: `https://api.github.com`. |
+| `DATABASE_URL` | sim | `postgresql://…` do Postgres (Neon na nuvem). Continua guardando usuários, PIN e permissões. |
+| `ORIGIN` | sim em produção | URL pública exata do painel, ex.: `https://seu-painel.onrender.com`. Usada nas verificações de origem. |
+| `ALLOWED_ORIGINS` | recomendado | Lista separada por vírgulas com as origens permitidas (ex.: `https://seu-painel.onrender.com`). `ORIGIN` é incluída automaticamente. |
+
+Variáveis já existentes do AdminTool (`IS_CONFIGURED`, `JWT_SECRET_KEY`, `BODY_SIZE_LIMIT`,
+etc.) continuam obrigatórias. Use `BODY_SIZE_LIMIT=Infinity` se for enviar mods grandes.
+
+> **Segurança:** o `GH_TOKEN` fica exclusivamente no servidor. Ele nunca é enviado ao
+> navegador, nunca aparece em mensagens de erro/logs e nunca deve ser colado no chat,
+> em issues ou em arquivos versionados. Se vazar, revogue e gere outro token.
+
+### Deploy no Render (free, sem cartão)
+
+1. Crie um banco Postgres gratuito no Neon e copie a connection string para `DATABASE_URL`.
+2. Crie um **Web Service** no Render apontando para este repositório, runtime **Docker**.
+3. Adicione as variáveis acima em *Environment*. `GH_TOKEN` entra como segredo, com
+   `Contents: read/write` somente em `vickyAqui/aurora-launcher`.
+4. Defina `ORIGIN` com a HTTPS final do serviço e `ALLOWED_ORIGINS` com a mesma URL.
+5. Sem disco persistente: o Prisma cria/usa as tabelas no Neon; o modpack vive só no GitHub.
+
+### Uploads
+
+O envio usa `multipart/form-data` direto para a API do GitHub (`uploads.github.com`).
+O maior arquivo atual do modpack tem cerca de **128 MB**; o limite da aplicação é 256 MB.
+O SvelteKit monta o corpo em memória, então instâncias com pouca RAM (o plano free do
+Render tem uma limite apertada) podem falhar nesses arquivos — nesse caso, use um plano
+com mais memória apenas para o painel. Não há upload chunked: multipart simples atende.
+O painel também exige HTTPS (ou `localhost`) para calcular o SHA-1 com `crypto.subtle`.
+
+---
+
 ## Features
 
 ### General settings

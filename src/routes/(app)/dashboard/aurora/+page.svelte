@@ -1,0 +1,501 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import type { PageProps } from './$types'
+  import getEnv from '$lib/utils/env'
+
+  type AssetRow = {
+    id: number
+    name: string
+    assetName: string
+    size: number
+    url: string
+    path: string
+    type: string
+    sha1: string
+    known: boolean
+  }
+
+  type ManifestFile = {
+    name: string
+    path: string
+    url: string
+    size?: number
+    sha1?: string
+    type?: string
+  }
+
+  type ManifestData = { files: ManifestFile[] }
+
+  let { data }: PageProps = $props()
+  const env = getEnv()
+
+  let assets = $state<AssetRow[]>(untrack(() => data.assets))
+  let manifest = $state<ManifestData | null>(untrack(() => data.manifest))
+  let error = $state(untrack(() => data.error ?? ''))
+  let success = $state('')
+  let publishProblems = $state<string[]>([])
+  let busy = $state(false)
+  let refreshing = $state(false)
+
+  let uploadFile = $state<File | null>(null)
+  let uploadPath = $state('mods/')
+  let uploadType = $state<'MOD' | 'CONFIG'>('MOD')
+  let fileInput = $state<HTMLInputElement | null>(null)
+
+  const publishCount = $derived(buildPublishFiles().length)
+
+  $effect(() => {
+    assets = data.assets
+    manifest = data.manifest
+    error = data.error ?? ''
+  })
+
+  function messageFrom(err: unknown): string {
+    return err instanceof Error && err.message ? err.message : 'Erro inesperado.'
+  }
+
+  function formatSize(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '—'
+    if (bytes < 1024) return `${bytes} B`
+    const units = ['KB', 'MB', 'GB']
+    let value = bytes / 1024
+    let index = 0
+    while (value >= 1024 && index < units.length - 1) {
+      value /= 1024
+      index++
+    }
+    return `${value.toFixed(1)} ${units[index]}`
+  }
+
+  async function sha1Of(file: File): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-1', await file.arrayBuffer())
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('')
+  }
+
+  async function refresh(announce = true): Promise<void> {
+    refreshing = true
+    try {
+      const response = await fetch('/api/aurora/assets')
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao listar os assets.')
+      assets = body.assets as AssetRow[]
+      manifest = body.manifest as ManifestData | null
+      error = ''
+      if (announce) success = 'Lista atualizada.'
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      refreshing = false
+    }
+  }
+
+  async function upload(): Promise<void> {
+    if (!uploadFile) {
+      error = 'Escolha um arquivo para enviar.'
+      return
+    }
+
+    busy = true
+    error = ''
+    success = ''
+    publishProblems = []
+
+    try {
+      const sha1 = await sha1Of(uploadFile)
+      const form = new FormData()
+      form.set('file', uploadFile, uploadFile.name)
+      form.set('path', uploadPath)
+      form.set('type', uploadType)
+      form.set('sha1', sha1)
+
+      const response = await fetch('/api/aurora/upload', { method: 'POST', body: form })
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o arquivo.')
+
+      success = `${uploadFile.name} enviado como ${body.asset.assetName}.`
+      uploadFile = null
+      if (fileInput) fileInput.value = ''
+      await refresh(false)
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function remove(asset: AssetRow): Promise<void> {
+    if (!confirm(`Remover "${asset.name}" da release?`)) return
+
+    busy = true
+    error = ''
+    success = ''
+
+    try {
+      const response = await fetch('/api/aurora/delete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: asset.id })
+      })
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o asset.')
+
+      success = `${asset.name} removido da release.`
+      await refresh(false)
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  function buildPublishFiles(): ManifestFile[] {
+    // O launcher usa entradas FOLDER para criar diretórios; preservamos as do manifesto atual.
+    const folders = (manifest?.files ?? []).filter((file) => file.type === 'FOLDER')
+    const uploaded = assets
+      // Sem label e sem entrada no manifesto atual não sabemos onde o launcher deve gravar o arquivo.
+      .filter((asset) => asset.known && asset.assetName.toLowerCase() !== 'modpack.json')
+      .map((asset) => ({
+        name: asset.name,
+        path: asset.path,
+        url: asset.url,
+        size: asset.size,
+        sha1: asset.sha1 || undefined,
+        type: asset.type === 'MOD' || asset.type === 'CONFIG' ? asset.type : 'CONFIG'
+      }))
+    return [...folders, ...uploaded]
+  }
+
+  async function publish(): Promise<void> {
+    const files = buildPublishFiles()
+    if (files.length === 0) {
+      error = 'Não há assets na release para publicar.'
+      return
+    }
+
+    busy = true
+    error = ''
+    success = ''
+    publishProblems = []
+
+    try {
+      const response = await fetch('/api/aurora/publish', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ files })
+      })
+      const body = await response.json()
+      if (!response.ok || !body.success) {
+        publishProblems = Array.isArray(body.problems) ? body.problems : [body.message ?? 'Falha ao publicar.']
+        error = 'O manifesto foi rejeitado. Corrija os problemas e tente novamente.'
+        return
+      }
+
+      success = `${body.count} arquivo(s) publicados em modpack.json.`
+      await refresh(false)
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
+  }
+</script>
+
+<svelte:head>
+  <title>Aurora Admin • {env.name}</title>
+</svelte:head>
+
+<div class="aurora">
+  <header class="hero">
+    <h2>Aurora Admin</h2>
+    <p>
+      Painel oficial da Aurora para cuidar do modpack. Os arquivos ficam na release
+      <code>{data.repo}</code> (<code>{data.tag}</code>) e o launcher continua baixando
+      <code>modpack.json</code> direto do GitHub — sem disco persistente no servidor.
+    </p>
+    <p class="base-url"><i class="fa-solid fa-link"></i> {data.baseUrl}</p>
+  </header>
+
+  {#if data.forbidden}
+    <section class="section">
+      <p class="feedback error" role="alert">
+        Você precisa da permissão <strong>Files Updater</strong> (ou ser administrador) para usar o Aurora Admin.
+      </p>
+    </section>
+  {:else}
+    {#if error}
+      <p class="feedback error" role="alert">{error}</p>
+    {/if}
+    {#if success}
+      <p class="feedback success" role="status">{success}</p>
+    {/if}
+    {#if publishProblems.length > 0}
+      <ul class="problems" aria-label="Problemas de validação do manifesto">
+        {#each publishProblems as problem}
+          <li>{problem}</li>
+        {/each}
+      </ul>
+    {/if}
+
+    <section class="section">
+      <div class="section-heading">
+        <h3>Arquivos da release ({assets.length})</h3>
+        <button class="secondary" onclick={() => refresh()} disabled={busy || refreshing}>
+          <i class="fa-solid fa-rotate-right"></i>&nbsp;&nbsp;Atualizar lista
+        </button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Tamanho</th>
+              <th>Caminho / tipo</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each assets as asset (asset.id)}
+              <tr>
+                <td>
+                  <a href={asset.url} target="_blank" rel="noreferrer">{asset.name}</a>
+                  {#if asset.assetName !== asset.name}
+                    <span class="muted">no GitHub: {asset.assetName}</span>
+                  {/if}
+                </td>
+                <td>{formatSize(asset.size)}</td>
+                <td>
+                  <span class="badge">{asset.type || 'sem tipo'}</span>
+                  <span class="path">{asset.path || 'raiz'}</span>
+                  {#if asset.sha1}<span class="muted sha1">sha1 {asset.sha1.slice(0, 10)}…</span>{/if}
+                </td>
+                <td>
+                  <button
+                    class="secondary danger"
+                    onclick={() => remove(asset)}
+                    disabled={busy}
+                    aria-label={`Remover ${asset.name}`}
+                  >
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            {:else}
+              <tr>
+                <td colspan="4" class="muted">Nenhum asset encontrado.</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">O <code>modpack.json</code> é gerenciado pelo botão de publicação e não pode ser excluído aqui.</p>
+    </section>
+
+    <section class="section">
+      <h3>Enviar arquivo</h3>
+      <div class="form-grid">
+        <label>
+          <span>Arquivo</span>
+          <input bind:this={fileInput} type="file" onchange={(e) => (uploadFile = e.currentTarget.files?.[0] ?? null)} />
+        </label>
+        <label>
+          <span>Caminho no jogo</span>
+          <input type="text" bind:value={uploadPath} placeholder="mods/" />
+        </label>
+        <label>
+          <span>Tipo</span>
+          <select bind:value={uploadType}>
+            <option value="MOD">MOD</option>
+            <option value="CONFIG">CONFIG</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">
+        MODs precisam estar em <code>mods/</code>. Para configurações e recursos do KubeJS use
+        <code>config/</code>, <code>kubejs/assets/minecraft/…</code>, etc. O SHA-1 é calculado no navegador.
+      </p>
+      <button class="primary" onclick={upload} disabled={busy || !uploadFile}>
+        <i class="fa-solid fa-upload"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Enviar arquivo'}
+      </button>
+    </section>
+
+    <section class="section">
+      <h3>Publicar modpack.json</h3>
+      <p>
+        O manifesto será montado com os {publishCount} arquivo(s) da release e publicado em
+        <code>{data.baseUrl}/modpack.json</code>. Nada é alterado se a validação falhar.
+      </p>
+      <button class="primary publish" onclick={publish} disabled={busy || publishCount === 0}>
+        <i class="fa-solid fa-paper-plane"></i>&nbsp;&nbsp;Publicar modpack.json ({publishCount})
+      </button>
+    </section>
+  {/if}
+</div>
+
+<style lang="scss">
+  @use '../../../../../static/scss/dashboard.scss';
+
+  .aurora {
+    --accent-color: #a855f7;
+    --accent-hover-color: #c084fc;
+    --accent-focus-ring: #a855f733;
+    --accent-button-background: #9333ea;
+    --accent-soft-background: #f3e8ff;
+    --accent-soft-hover-background: #ede9fe;
+    --accent-overlay-background: #a855f740;
+    --accent-overlay-border: #a855f7bf;
+    --button-primary-shadow: #6b21a8;
+    --button-primary-hover-shadow: #7e22ce;
+
+    header.hero {
+      background: linear-gradient(135deg, #2e1065 0%, #6d28d9 65%, #9333ea 100%);
+      border-radius: 10px;
+      color: #fff;
+      margin-bottom: 25px;
+      padding: 24px 28px;
+
+      h2 {
+        color: #fff;
+        margin-bottom: 8px;
+      }
+
+      p {
+        color: #f3e8ff;
+        margin: 5px 0;
+        max-width: 900px;
+      }
+
+      p.base-url {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+
+      code {
+        background: #ffffff26;
+        border-radius: 4px;
+        color: #fff;
+        padding: 1px 5px;
+      }
+    }
+
+    div.section-heading {
+      align-items: center;
+      display: flex;
+      gap: 15px;
+      justify-content: space-between;
+
+      h3 {
+        margin: 0;
+      }
+    }
+
+    div.table-wrapper {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      margin-top: 15px;
+      width: 100%;
+
+      th,
+      td {
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+
+      td span {
+        display: block;
+      }
+    }
+
+    .badge {
+      background: var(--accent-soft-background);
+      border-radius: 4px;
+      color: var(--accent-button-background);
+      display: inline-block !important;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      padding: 2px 7px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .sha1 {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    div.form-grid {
+      display: grid;
+      gap: 15px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin: 15px 0;
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        span {
+          color: var(--text-secondary);
+          font-size: 13px;
+        }
+      }
+    }
+
+    p.hint {
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    p.feedback,
+    ul.problems {
+      border-radius: 5px;
+      margin-bottom: 15px;
+      padding: 10px 14px;
+    }
+
+    p.feedback.error,
+    ul.problems {
+      background: var(--surface-danger-soft);
+      color: var(--status-error-color);
+    }
+
+    p.feedback.success {
+      background: var(--surface-success-soft);
+      color: var(--management-success-text);
+    }
+
+    ul.problems {
+      font-size: 13px;
+
+      li {
+        margin: 3px 0;
+      }
+    }
+
+    button.publish {
+      margin-top: 5px;
+    }
+
+    code {
+      background: var(--surface-medium);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+  }
+</style>
