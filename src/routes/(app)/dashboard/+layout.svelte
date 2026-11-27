@@ -59,16 +59,10 @@
 
   div.content {
     flex: 1;
-    margin: 0 auto;
-    max-width: 1360px;
     min-width: 0;
     padding: 46px 52px 24px;
     position: relative;
     width: 100%;
-
-    &.full-width {
-      max-width: none;
-    }
   }
 
   @media (max-width: 900px) {

@@ -33,6 +33,15 @@
   let publishProblems = $state<string[]>([])
   let busy = $state(false)
   let refreshing = $state(false)
+  let search = $state('')
+
+  const visibleAssets = $derived.by(() => {
+    const term = search.trim().toLowerCase()
+    if (!term) return assets
+    return assets.filter((asset) =>
+      `${asset.name} ${asset.assetName} ${asset.path} ${asset.type}`.toLowerCase().includes(term)
+    )
+  })
 
   let uploadFile = $state<File | null>(null)
   let uploadPath = $state('mods/')
@@ -237,10 +246,19 @@
 
     <section class="section">
       <div class="section-heading">
-        <h3>Arquivos da release ({assets.length})</h3>
-        <button class="secondary" onclick={() => refresh()} disabled={busy || refreshing}>
-          <i class="fa-solid fa-rotate-right"></i>&nbsp;&nbsp;Atualizar lista
-        </button>
+        <h3>Arquivos da release <span class="count">{assets.length}</span></h3>
+        <div class="heading-actions">
+          <input
+            class="search"
+            type="search"
+            bind:value={search}
+            placeholder="Buscar arquivo ou caminho"
+            aria-label="Buscar arquivo ou caminho"
+          />
+          <button class="secondary" onclick={() => refresh()} disabled={busy || refreshing}>
+            <i class="fa-solid fa-rotate-right"></i>&nbsp;&nbsp;Atualizar lista
+          </button>
+        </div>
       </div>
 
       <div class="table-wrapper">
@@ -254,7 +272,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each assets as asset (asset.id)}
+            {#each visibleAssets as asset (asset.id)}
               <tr>
                 <td>
                   <a href={asset.url} target="_blank" rel="noreferrer">{asset.name}</a>
@@ -281,7 +299,9 @@
               </tr>
             {:else}
               <tr>
-                <td colspan="4" class="muted">Nenhum asset encontrado.</td>
+                <td colspan="4" class="muted">
+                  {search ? 'Nenhum arquivo corresponde à busca.' : 'Nenhum asset encontrado.'}
+                </td>
               </tr>
             {/each}
           </tbody>
@@ -359,35 +379,75 @@
     div.section-heading {
       align-items: center;
       display: flex;
-      gap: 15px;
+      flex-wrap: wrap;
+      gap: 14px;
       justify-content: space-between;
 
       h3 {
         margin: 0;
       }
+
+      span.count {
+        background: var(--accent-soft-background);
+        border: 1px solid rgba(127, 119, 221, 0.3);
+        border-radius: 20px;
+        color: var(--aurora-bright);
+        font-size: 12px;
+        margin-left: 6px;
+        padding: 1px 9px;
+        vertical-align: 2px;
+      }
+    }
+
+    div.heading-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+
+      button.secondary {
+        margin: 0;
+      }
+
+      input.search {
+        margin: 0;
+        min-width: 240px;
+        width: 260px;
+      }
     }
 
     div.table-wrapper {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      margin-top: 18px;
+      max-height: 560px;
       max-width: 100%;
-      overflow-x: auto;
+      overflow: auto;
     }
 
     table {
-      border-collapse: collapse;
-      margin-top: 15px;
+      border-collapse: separate;
+      border-spacing: 0;
       width: 100%;
 
       th,
       td {
-        border-bottom: 1px solid var(--border-subtle);
+        border-bottom: 1px solid var(--hairline);
         padding: 10px 12px;
         text-align: left;
         vertical-align: top;
       }
 
       th {
+        background: var(--surface-medium);
         color: var(--text-secondary);
-        font-size: 13px;
+        font-size: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+
+      tbody tr:hover td {
+        background: var(--surface-hover-subtle);
       }
 
       td span {
