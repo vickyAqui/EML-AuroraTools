@@ -1,0 +1,37 @@
+# Build do fork EML-AuroraTools para Render Web Service (plano free).
+# Diferença em relação ao Dockerfile.build original: o entrypoint não espera o
+# Postgres local `dbs:5432`; ele usa apenas DATABASE_URL e a PORT injetada.
+
+FROM node:24-alpine AS build
+
+WORKDIR /app
+
+COPY . .
+
+RUN npm ci --ignore-scripts
+RUN npx prisma generate --no-hints
+RUN npm run build
+RUN npx tsc --project tsconfig.scripts.json
+
+FROM node:24-alpine
+
+WORKDIR /app
+
+COPY --from=build /app/dist .
+COPY --from=build /app/dist-scripts ./migration-scripts
+COPY --from=build /app/env ./env
+COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/package-lock.json ./package-lock.json
+COPY --from=build /app/prisma.config.ts ./prisma.config.ts
+COPY --from=build /app/LICENSE ./LICENSE
+COPY --from=build /app/render/entrypoint.sh /app/render-entrypoint.sh
+
+RUN chmod +x /app/render-entrypoint.sh
+RUN mkdir -p /app/files /app/data
+RUN npm ci --ignore-scripts --omit=dev --maxsockets=10 --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+RUN npx prisma generate --no-hints
+
+EXPOSE 10000
+
+ENTRYPOINT ["/app/render-entrypoint.sh"]

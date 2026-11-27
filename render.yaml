@@ -1,0 +1,37 @@
+# EML-AuroraTools no Render, plano free (sem cartão, sem disco persistente).
+#
+# O modpack não vive neste serviço: os arquivos são assets da release `modpack`
+# do vickyAqui/aurora-launcher. O banco é externo (Neon free). O filesystem do
+# Render é efêmero e isso é suficiente: só guarda .env, cache e staging temporário.
+
+services:
+  - type: web
+    name: aurora-admin
+    runtime: docker
+    plan: free
+    dockerfilePath: ./render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BODY_SIZE_LIMIT
+        value: Infinity
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: UPDATER_HTTP_API_TOKEN
+        generateValue: true
+      - key: GH_TOKEN
+        sync: false
+      - key: GH_REPO
+        value: vickyAqui/aurora-launcher
+      - key: MODPACK_TAG
+        value: modpack
+      - key: ORIGIN
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
