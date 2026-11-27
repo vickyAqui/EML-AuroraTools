@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import type { PageProps } from './$types'
-  import getEnv from '$lib/utils/env'
 
   type AssetRow = {
     id: number
@@ -27,8 +26,6 @@
   type ManifestData = { files: ManifestFile[] }
 
   let { data }: PageProps = $props()
-  const env = getEnv()
-
   let assets = $state<AssetRow[]>(untrack(() => data.assets))
   let manifest = $state<ManifestData | null>(untrack(() => data.manifest))
   let error = $state(untrack(() => data.error ?? ''))
@@ -203,7 +200,7 @@
 </script>
 
 <svelte:head>
-  <title>Aurora Admin • {env.name}</title>
+  <title>Aurora Admin · Aurora Studios</title>
 </svelte:head>
 
 <div class="aurora">
