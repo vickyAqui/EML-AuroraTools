@@ -24,10 +24,17 @@
   }
 
   type ManifestData = { files: ManifestFile[] }
+  type SoundMap = Record<string, { category?: string; sounds?: unknown[] }>
+
+  const SOUND_ID_PATTERN = /^[a-z0-9_]+$/
+  const SOUNDS_PATH = 'kubejs/assets/aurora_vicky/'
+  const SOUND_FILES_PATH = `${SOUNDS_PATH}sounds/`
 
   let { data }: PageProps = $props()
   let assets = $state<AssetRow[]>(untrack(() => data.assets))
   let manifest = $state<ManifestData | null>(untrack(() => data.manifest))
+  let sounds = $state<SoundMap>(untrack(() => data.sounds ?? {}))
+  let soundsError = $state(untrack(() => data.soundsError ?? ''))
   let error = $state(untrack(() => data.error ?? ''))
   let success = $state('')
   let publishProblems = $state<string[]>([])
@@ -48,11 +55,18 @@
   let uploadType = $state<'MOD' | 'CONFIG'>('MOD')
   let fileInput = $state<HTMLInputElement | null>(null)
 
+  let soundId = $state('')
+  let soundFile = $state<File | null>(null)
+  let soundInput = $state<HTMLInputElement | null>(null)
+
+  const soundIds = $derived(Object.keys(sounds).sort())
   const publishCount = $derived(buildPublishFiles().length)
 
   $effect(() => {
     assets = data.assets
     manifest = data.manifest
+    sounds = data.sounds ?? {}
+    soundsError = data.soundsError ?? ''
     error = data.error ?? ''
   })
 
@@ -88,6 +102,8 @@
       if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao listar os assets.')
       assets = body.assets as AssetRow[]
       manifest = body.manifest as ManifestData | null
+      sounds = (body.sounds as SoundMap | undefined) ?? sounds
+      soundsError = body.soundsError ?? ''
       error = ''
       if (announce) success = 'Lista atualizada.'
     } catch (err) {
@@ -131,7 +147,18 @@
     }
   }
 
+  function isManagedSound(asset: AssetRow): boolean {
+    return (
+      (asset.path === SOUNDS_PATH && asset.name === 'sounds.json') ||
+      (asset.path === SOUND_FILES_PATH && asset.name.toLowerCase().endsWith('.ogg'))
+    )
+  }
+
   async function remove(asset: AssetRow): Promise<void> {
+    if (isManagedSound(asset)) {
+      error = 'Sons da Aurora devem ser removidos na seção "Sons do Aurora".'
+      return
+    }
     if (!confirm(`Remover "${asset.name}" da release?`)) return
 
     busy = true
@@ -153,6 +180,81 @@
       error = messageFrom(err)
     } finally {
       busy = false
+    }
+  }
+
+  async function uploadSound(): Promise<void> {
+    const id = soundId.trim().toLowerCase()
+    if (!SOUND_ID_PATTERN.test(id)) {
+      error = 'ID inválido. Use letras minúsculas, números e _.'
+      return
+    }
+    if (!soundFile) {
+      error = 'Escolha um arquivo .ogg.'
+      return
+    }
+    if (!soundFile.name.toLowerCase().endsWith('.ogg')) {
+      error = 'Sons da Aurora precisam ser .ogg (não .mp3).'
+      return
+    }
+
+    busy = true
+    error = ''
+    success = ''
+    publishProblems = []
+
+    try {
+      const sha1 = await sha1Of(soundFile)
+      const form = new FormData()
+      form.set('id', id)
+      form.set('file', soundFile, `${id}.ogg`)
+      form.set('sha1', sha1)
+
+      const response = await fetch('/api/aurora/sounds', { method: 'POST', body: form })
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o som.')
+
+      sounds = body.sounds as SoundMap
+      soundId = ''
+      soundFile = null
+      if (soundInput) soundInput.value = ''
+      success = `Som ${id} enviado. Clique em Publicar modpack.json para levar o som ao jogo.`
+      await refresh(false)
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function removeSound(id: string): Promise<void> {
+    if (!confirm(`Remover o som "${id}" da release?`)) return
+
+    busy = true
+    error = ''
+    success = ''
+
+    try {
+      const response = await fetch(`/api/aurora/sounds?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o som.')
+
+      sounds = body.sounds as SoundMap
+      success = `Som ${id} removido. Publique o modpack.json para atualizar o jogo.`
+      await refresh(false)
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function copyCommand(command: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(command)
+      success = 'Comando copiado.'
+    } catch {
+      error = 'Não foi possível copiar. Selecione o texto manualmente.'
     }
   }
 
@@ -310,6 +412,69 @@
       <p class="hint">O <code>modpack.json</code> é gerenciado pelo botão de publicação e não pode ser excluído aqui.</p>
     </section>
 
+    <section class="section sounds">
+      <div class="section-heading">
+        <h3>Sons do Aurora <span class="count">{soundIds.length}</span></h3>
+      </div>
+      <p>
+        Envie um <code>.ogg</code> com um ID simples. O painel grava o arquivo em
+        <code>kubejs/assets/aurora_vicky/sounds/&lt;id&gt;.ogg</code> e mantém o
+        <code>sounds.json</code> do namespace <code>aurora_vicky</code>.
+      </p>
+
+      {#if soundsError}
+        <p class="feedback error" role="alert">{soundsError}</p>
+      {/if}
+
+      {#if soundIds.length > 0}
+        <ul class="sound-list">
+          {#each soundIds as id (id)}
+            <li>
+              <code>/playsound aurora_vicky:{id} @a</code>
+              <div class="sound-actions">
+                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_vicky:${id} @a`)}>
+                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar
+                </button>
+                <button
+                  class="secondary danger"
+                  onclick={() => removeSound(id)}
+                  disabled={busy}
+                  aria-label={`Remover som ${id}`}
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="hint">Nenhum som publicado ainda.</p>
+      {/if}
+
+      <div class="form-grid">
+        <label>
+          <span>ID do som</span>
+          <input type="text" bind:value={soundId} placeholder="entrada" />
+        </label>
+        <label>
+          <span>Arquivo .ogg</span>
+          <input
+            bind:this={soundInput}
+            type="file"
+            accept=".ogg,audio/ogg"
+            onchange={(e) => (soundFile = e.currentTarget.files?.[0] ?? null)}
+          />
+        </label>
+      </div>
+      <p class="hint">
+        Para usar o som, rode o comando listado acima no chat de quem tem permissão ou em um bloco de comando.
+        Depois de enviar, clique em <strong>Publicar modpack.json</strong>. Na próxima abertura pelo launcher o som já estará disponível.
+      </p>
+      <button class="primary" onclick={uploadSound} disabled={busy || !soundFile || !soundId}>
+        <i class="fa-solid fa-volume-up"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Enviar som'}
+      </button>
+    </section>
+
     <section class="section">
       <h3>Enviar arquivo</h3>
       <div class="form-grid">
@@ -331,7 +496,8 @@
       </div>
       <p class="hint">
         MODs precisam estar em <code>mods/</code>. Para configurações e recursos do KubeJS use
-        <code>config/</code>, <code>kubejs/assets/minecraft/…</code>, etc. O SHA-1 é calculado no navegador.
+        <code>config/</code>, <code>kubejs/assets/minecraft/…</code>, etc. Sons da Aurora usam a seção
+        acima. O SHA-1 é calculado no navegador.
       </p>
       <button class="primary" onclick={upload} disabled={busy || !uploadFile}>
         <i class="fa-solid fa-upload"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Enviar arquivo'}
@@ -523,6 +689,45 @@
 
       li {
         margin: 3px 0;
+      }
+    }
+
+    ul.sound-list {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-control);
+      list-style: none;
+      margin: 18px 0 0;
+      padding: 0;
+
+      li {
+        align-items: center;
+        border-bottom: 1px solid var(--hairline);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 10px 14px;
+
+        &:last-child {
+          border-bottom: 0;
+        }
+
+        code {
+          color: var(--glacier);
+          font-family: var(--font-mono);
+          font-size: 12px;
+        }
+      }
+    }
+
+    div.sound-actions {
+      display: flex;
+      gap: 8px;
+
+      button {
+        margin: 0;
+        min-height: 30px;
+        padding: 5px 10px;
       }
     }
 

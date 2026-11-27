@@ -38,6 +38,14 @@ O menu **Aurora Admin** e todas as rotas `/api/aurora/*` exigem login e a permis
 continuam intactas. Usuários com permissão só por perfil de jogo não ganham acesso ao
 painel Aurora — use a flag `Files Updater` da conta.
 
+### Sons
+
+A seção **Sons do Aurora** recebe um ID e um `.ogg`, grava o arquivo em
+`kubejs/assets/aurora_vicky/sounds/<id>.ogg` e mantém o
+`kubejs/assets/aurora_vicky/sounds.json`. Depois basta publicar o `modpack.json`: o launcher
+baixa os arquivos como `CONFIG` e o KubeJS os carrega no cliente, sem resource pack manual,
+rebuild do jar ou reload do servidor. O comando gerado é `/playsound aurora_vicky:<id> @a`.
+
 ### Variáveis de ambiente
 
 Configure no painel do host (ou no `.env` local), **nunca no repositório, no chat ou no navegador**:

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types'
 import { requireAuroraUser, toAssetView } from '$lib/server/aurora'
+import { SOUND_FILES_PATH, SOUNDS_MANIFEST_NAME, SOUNDS_PATH } from '$lib/server/aurora-sounds'
 import {
   MANIFEST_ASSET,
   MODS_FOLDER,
@@ -64,6 +65,16 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (rawType !== 'MOD' && rawType !== 'CONFIG') {
       return json({ success: false, message: 'Tipo deve ser MOD ou CONFIG.' }, { status: 400 })
     }
+    const isManagedSound =
+      (path === SOUNDS_PATH && file.name === SOUNDS_MANIFEST_NAME) ||
+      (path === SOUND_FILES_PATH && file.name.toLowerCase().endsWith('.ogg'))
+    if (isManagedSound) {
+      return json(
+        { success: false, message: 'Sons da Aurora são gerenciados pela seção "Sons do Aurora".' },
+        { status: 400 }
+      )
+    }
+
     const type: ManifestType = rawType
     if (type === 'MOD' && path !== `${MODS_FOLDER}/`) {
       return json(
