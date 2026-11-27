@@ -72,6 +72,10 @@ O repositório já traz `render.yaml` e `render/Dockerfile` para o plano **free*
 4. Não precisa preencher `ORIGIN` nem `ALLOWED_ORIGINS`: o entrypoint usa a URL HTTPS que o
    Render fornece em `RENDER_EXTERNAL_HOSTNAME`.
 5. Sem disco persistente: o Prisma cria/usa as tabelas no Neon; o modpack vive só no GitHub.
+6. Abra `/setup`: em ambiente hospedado a etapa de senha do Postgres é ignorada (o banco é
+   gerenciado) e o wizard cria o admin direto no Neon. Depois disso, defina
+   `IS_CONFIGURED=true` nas variáveis de ambiente do serviço: o `.env` escrito pelo setup
+   não sobrevive à recriação do container no Render.
 
 ### Uploads
 
