@@ -49,8 +49,8 @@ Configure no painel do host (ou no `.env` local), **nunca no repositório, no ch
 | `MODPACK_TAG` | não | Tag da release. Default: `modpack`. |
 | `GITHUB_API_URL` | não | Endpoint da API, para GitHub Enterprise. Default: `https://api.github.com`. |
 | `DATABASE_URL` | sim | `postgresql://…` do Postgres (Neon na nuvem). Continua guardando usuários, PIN e permissões. |
-| `ORIGIN` | sim em produção | URL pública exata do painel, ex.: `https://seu-painel.onrender.com`. Usada nas verificações de origem. |
-| `ALLOWED_ORIGINS` | recomendado | Lista separada por vírgulas com as origens permitidas (ex.: `https://seu-painel.onrender.com`). `ORIGIN` é incluída automaticamente. |
+| `ORIGIN` | não no Render | No Render é detectado automaticamente via `RENDER_EXTERNAL_HOSTNAME`. Em outro host, defina a URL pública exata, ex.: `https://seu-painel.onrender.com`. |
+| `ALLOWED_ORIGINS` | não no Render | No Render recebe o mesmo valor de `ORIGIN`. Em outro host, use uma lista separada por vírgulas. |
 
 Variáveis já existentes do AdminTool (`IS_CONFIGURED`, `JWT_SECRET_KEY`, `BODY_SIZE_LIMIT`,
 etc.) continuam obrigatórias. Use `BODY_SIZE_LIMIT=Infinity` se for enviar mods grandes.
@@ -66,11 +66,11 @@ O repositório já traz `render.yaml` e `render/Dockerfile` para o plano **free*
 1. Crie um banco Postgres gratuito no Neon e copie a connection string para `DATABASE_URL`.
 2. No Render, use **New › Blueprint** e aponte para `vickyAqui/EML-AuroraTools`. Ele cria o
    Web Service `aurora-admin` usando o Dockerfile do fork.
-3. Preencha as variáveis marcadas para entrada manual: `DATABASE_URL`, `GH_TOKEN`, `ORIGIN` e
-   `ALLOWED_ORIGINS`. `GH_TOKEN` entra como segredo, com `Contents: read/write` somente em
+3. Preencha apenas as variáveis marcadas para entrada manual: `DATABASE_URL` e `GH_TOKEN`.
+   `GH_TOKEN` entra como segredo, com `Contents: read/write` somente em
    `vickyAqui/aurora-launcher`.
-4. Defina `ORIGIN` com a HTTPS final do serviço (ex.: `https://aurora-admin.onrender.com`) e
-   `ALLOWED_ORIGINS` com a mesma URL.
+4. Não precisa preencher `ORIGIN` nem `ALLOWED_ORIGINS`: o entrypoint usa a URL HTTPS que o
+   Render fornece em `RENDER_EXTERNAL_HOSTNAME`.
 5. Sem disco persistente: o Prisma cria/usa as tabelas no Neon; o modpack vive só no GitHub.
 
 ### Uploads

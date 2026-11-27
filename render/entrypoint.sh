@@ -12,8 +12,15 @@ fi
 
 mkdir -p /app/files /app/data
 
-# O Render injeta PORT (10000); o `node .` do AdminTool a respeita.
+# O Render injeta PORT (10000) e RENDER_EXTERNAL_HOSTNAME. Assim ORIGIN e
+# ALLOWED_ORIGINS são preenchidos automaticamente com a URL pública do serviço.
 export PORT="${PORT:-10000}"
+if [ -z "$ORIGIN" ] && [ -n "$RENDER_EXTERNAL_HOSTNAME" ]; then
+  export ORIGIN="https://$RENDER_EXTERNAL_HOSTNAME"
+fi
+if [ -z "$ALLOWED_ORIGINS" ] && [ -n "$ORIGIN" ]; then
+  export ALLOWED_ORIGINS="$ORIGIN"
+fi
 
 echo "Aplicando schema do banco..."
 npx dotenv run -f /app/.env -- npx prisma db push --accept-data-loss

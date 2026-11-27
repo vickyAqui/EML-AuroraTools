@@ -31,7 +31,3 @@ services:
         value: vickyAqui/aurora-launcher
       - key: MODPACK_TAG
         value: modpack
-      - key: ORIGIN
-        sync: false
-      - key: ALLOWED_ORIGINS
-        sync: false
