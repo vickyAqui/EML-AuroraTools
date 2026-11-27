@@ -102,13 +102,13 @@
     transition:fade
   >
     <div class="config-1">
-      <ConfigurationLanguage bind:step bind:setupData />
+      <ConfigurationLanguage bind:step bind:setupData hosted={data.hosted} />
     </div>
     <div class="config-2">
       <ConfigurationDatabase bind:step bind:setupData />
     </div>
     <div class="config-3">
-      <ConfigurationAdmin bind:step bind:setupData />
+      <ConfigurationAdmin bind:step bind:setupData hosted={data.hosted} />
     </div>
   </div>
 {/if}

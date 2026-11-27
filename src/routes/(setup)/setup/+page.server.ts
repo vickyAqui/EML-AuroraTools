@@ -11,13 +11,14 @@ import {
   markAsConfigured,
   restartServer,
   restartUpdater,
-  setDefaultProfile
+  setDefaultProfile,
+  isHostedDatabase
 } from '$lib/server/setup'
 import { ServerError } from '$lib/utils/errors'
 import { NotificationCode } from '$lib/utils/notifications'
 
 export const load = (async () => {
-  return {}
+  return { hosted: isHostedDatabase() }
 }) satisfies PageServerLoad
 
 export const actions: Actions = {
@@ -35,13 +36,22 @@ export const actions: Actions = {
       adminPassword: form.get('admin-password')
     }
 
-    const result = setupSchema.safeParse(raw)
+    // Em banco gerenciado não existe senha de Postgres para escolher.
+    const schema = isHostedDatabase() ? setupSchema.omit({ dbPassword: true }) : setupSchema
+    const result = schema.safeParse(raw)
 
     if (!result.success) {
       return fail(event, 400, { failure: JSON.parse(result.error.message)[0].message })
     }
 
-    const { language, dbPassword, adminUsername, adminPassword } = result.data
+    const parsed = result.data as {
+      language: string
+      adminUsername: string
+      adminPassword: string
+      dbPassword?: string
+    }
+    const { language, adminUsername, adminPassword } = parsed
+    const dbPassword = parsed.dbPassword ?? ''
 
     try {
       await changeDatabasePassword(dbPassword)

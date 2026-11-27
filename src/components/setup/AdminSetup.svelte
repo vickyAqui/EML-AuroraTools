@@ -10,6 +10,7 @@
   interface Props {
     step: number
     setupData: { language: LanguageCode | ''; dbPassword: string; adminUsername: string; adminPassword: string }
+    hosted?: boolean
   }
 
   let showLoader: boolean = $state(false)
@@ -28,7 +29,7 @@
     return [strength.id, strength.value as 'veryWeak' | 'weak' | 'medium' | 'strong' | 'veryStrong']
   })
 
-  let { step = $bindable(), setupData = $bindable() }: Props = $props()
+  let { step = $bindable(), setupData = $bindable(), hosted = false }: Props = $props()
 
   const enhanceForm: SubmitFunction = ({ formData }) => {
     showLoader = true
@@ -88,7 +89,7 @@
     <button type="submit" class="primary" disabled={pwdStrength[0] < 2 || !setupData.adminUsername || passwordCfr !== setupData.adminPassword}>
       {$l.common.finish}&nbsp;&nbsp;<i class="fa-solid fa-arrow-right"></i>
     </button>
-    <button type="button" class="secondary" onclick={() => step--}><i class="fa-solid fa-arrow-left"></i>&nbsp;&nbsp;{$l.common.back}</button>
+    <button type="button" class="secondary" onclick={() => (step -= hosted ? 2 : 1)}><i class="fa-solid fa-arrow-left"></i>&nbsp;&nbsp;{$l.common.back}</button>
   </div>
 </form>
 

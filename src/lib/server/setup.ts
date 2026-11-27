@@ -37,7 +37,19 @@ export const devWarning: string = dev
 `
   : ''
 
+// No Render/Neon o banco é gerenciado fora do container: não há usuário `eml`
+// para alterar nem database local para criar. As variáveis do Render já são a
+// fonte da verdade e não podem ser sobrescritas pelo .env efêmero do container.
+export function isHostedDatabase(): boolean {
+  return process.env.AURORA_HOSTED === 'true' || Boolean(process.env.RENDER_EXTERNAL_HOSTNAME)
+}
+
 export async function changeDatabasePassword(newPassword: string): Promise<void> {
+  if (isHostedDatabase()) {
+    console.log('Banco gerenciado: mantendo DATABASE_URL do ambiente (senha ignorada).')
+    return
+  }
+
   console.log('\n---------- CHANGING DATABASE PASSWORD ----------\n')
   resetProcessEnv()
 
@@ -67,27 +79,32 @@ export async function initDatabase(): Promise<void> {
   const client = new Client({ connectionString: process.env.DATABASE_URL })
   await client.connect()
 
-  let res
-  try {
-    res = await client.query(`SELECT 1 FROM "pg_database" WHERE "datname" = $1`, ['eml_admintool'])
-  } catch (err) {
-    await client.end()
-    console.error('Error checking database existence:', err)
-    throw new ServerError('Database check failed', err, NotificationCode.DATABASE_ERROR, 500)
-  }
-
-  if (res.rowCount === 0) {
+  if (!isHostedDatabase()) {
+    let dbRes
     try {
-      await client.query(`CREATE DATABASE "eml_admintool"`)
+      dbRes = await client.query(`SELECT 1 FROM "pg_database" WHERE "datname" = $1`, ['eml_admintool'])
     } catch (err) {
       await client.end()
-      console.error('Error creating database:', err)
-      throw new ServerError('Database creation failed', err, NotificationCode.DATABASE_ERROR, 500)
+      console.error('Error checking database existence:', err)
+      throw new ServerError('Database check failed', err, NotificationCode.DATABASE_ERROR, 500)
     }
+
+    if (dbRes.rowCount === 0) {
+      try {
+        await client.query(`CREATE DATABASE "eml_admintool"`)
+      } catch (err) {
+        await client.end()
+        console.error('Error creating database:', err)
+        throw new ServerError('Database creation failed', err, NotificationCode.DATABASE_ERROR, 500)
+      }
+    }
+
+    await execAsync('npx prisma db push')
+  } else {
+    console.log('Banco gerenciado: schema já aplicado no deploy, pulando criação de database.')
   }
 
-  await execAsync('npx prisma db push')
-
+  let res
   try {
     res = await client.query(`SELECT 1 FROM "Environment" WHERE id = $1`, [1])
     if (res.rowCount === 0) {
@@ -251,6 +268,10 @@ BODY_SIZE_LIMIT=16M
 }
 
 export function resetProcessEnv(): void {
+  // Em ambiente hospedado, apagar as variáveis faria o setup cair no .env
+  // padrão (postgresql://eml:eml@dbs:5432) em vez do Neon configurado no Render.
+  if (isHostedDatabase()) return
+
   if (process.env.IS_CONFIGURED) delete process.env.IS_CONFIGURED
   if (process.env.DATABASE_URL) delete process.env.DATABASE_URL
   if (process.env.JWT_SECRET_KEY) delete process.env.JWT_SECRET_KEY
@@ -259,6 +280,11 @@ export function resetProcessEnv(): void {
 }
 
 export async function restartUpdater(): Promise<void> {
+  if (isHostedDatabase()) {
+    console.log('Banco gerenciado: não há container updater local para recarregar.')
+    return
+  }
+
   console.log('\n-------------- RESTARTING UPDATER --------------\n')
 
   try {

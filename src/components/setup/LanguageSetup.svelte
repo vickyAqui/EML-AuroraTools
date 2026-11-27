@@ -5,9 +5,10 @@
   interface Props {
     step: number
     setupData: { language: LanguageCode | ''; dbPassword: string; adminUsername: string; adminPassword: string }
+    hosted?: boolean
   }
 
-  let { step = $bindable(), setupData = $bindable() }: Props = $props()
+  let { step = $bindable(), setupData = $bindable(), hosted = false }: Props = $props()
 
   let showLanguageModal = $state(false)
 
@@ -19,7 +20,8 @@
   function submit(e: SubmitEvent) {
     e.preventDefault()
     if (!setupData.language) return
-    step++
+    // Banco gerenciado não tem a etapa de senha do Postgres.
+    step += hosted ? 2 : 1
     showLanguageModal = false
   }
 </script>
