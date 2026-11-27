@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { l } from '$lib/stores/language'
   import getUser from '$lib/utils/user'
   import type { PageProps } from './$types'
   import { onDestroy, onMount } from 'svelte'
@@ -61,7 +60,7 @@
     <span class="value">aurora-studios</span>
   </div>
   <div>
-    <span class="label">{$l.dashboard.time}</span>
+    <span class="label">Horário do servidor</span>
     <span class="value time">{displayTime} <small>{data.timeInfo.zone}</small></span>
   </div>
 </div>

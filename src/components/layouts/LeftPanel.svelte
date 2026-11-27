@@ -47,24 +47,24 @@
   </div>
 
   <div class="links">
-    <a href="/dashboard" class:active={page.url.pathname == '/dashboard'} aria-label={$l.common.home}>
-      <i class="fa-solid fa-house"></i><span>{$l.common.home}</span>
+    <a href="/dashboard" class:active={page.url.pathname == '/dashboard'} aria-label="Início">
+      <i class="fa-solid fa-house"></i><span>Início</span>
     </a>
 
     {#if user.isAdmin}
       <a
         href="/dashboard/emlat-settings"
         class:active={page.url.pathname == '/dashboard/emlat-settings'}
-        aria-label={$l.leftPanel.settings}
+        aria-label="Configurações da equipe"
       >
-        <i class="fa-solid fa-users-gear"></i><span>{$l.leftPanel.settings}</span>
+        <i class="fa-solid fa-users-gear"></i><span>Equipe</span>
       </a>
       <a
         href="/dashboard/profiles"
         class:active={page.url.pathname == '/dashboard/profiles'}
-        aria-label={$l.leftPanel.profiles}
+        aria-label="Perfis do launcher"
       >
-        <i class="fa-solid fa-window-restore"></i><span>{$l.leftPanel.profiles}</span>
+        <i class="fa-solid fa-window-restore"></i><span>Perfis</span>
       </a>
     {/if}
 
@@ -95,11 +95,11 @@
     {#if accountDropdownOpen}
       <div class="account-dropdown" transition:slide={{ duration: 180 }}>
         <a href="/dashboard/account" class:active={page.url.pathname == '/dashboard/account'}>
-          <i class="fa-solid fa-user-gear"></i><span>{$l.leftPanel.settings}</span>
+          <i class="fa-solid fa-user-gear"></i><span>Minha conta</span>
         </a>
         <form method="POST" action="/dashboard?/logout" use:enhance={enhanceForm}>
           <button type="submit" class="logout">
-            <i class="fa-solid fa-right-from-bracket"></i><span>{$l.leftPanel.logout}</span>
+            <i class="fa-solid fa-right-from-bracket"></i><span>Sair</span>
           </button>
         </form>
       </div>
