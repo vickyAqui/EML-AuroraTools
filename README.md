@@ -61,11 +61,16 @@ etc.) continuam obrigatórias. Use `BODY_SIZE_LIMIT=Infinity` se for enviar mods
 
 ### Deploy no Render (free, sem cartão)
 
+O repositório já traz `render.yaml` e `render/Dockerfile` para o plano **free**, sem disco.
+
 1. Crie um banco Postgres gratuito no Neon e copie a connection string para `DATABASE_URL`.
-2. Crie um **Web Service** no Render apontando para este repositório, runtime **Docker**.
-3. Adicione as variáveis acima em *Environment*. `GH_TOKEN` entra como segredo, com
-   `Contents: read/write` somente em `vickyAqui/aurora-launcher`.
-4. Defina `ORIGIN` com a HTTPS final do serviço e `ALLOWED_ORIGINS` com a mesma URL.
+2. No Render, use **New › Blueprint** e aponte para `vickyAqui/EML-AuroraTools`. Ele cria o
+   Web Service `aurora-admin` usando o Dockerfile do fork.
+3. Preencha as variáveis marcadas para entrada manual: `DATABASE_URL`, `GH_TOKEN`, `ORIGIN` e
+   `ALLOWED_ORIGINS`. `GH_TOKEN` entra como segredo, com `Contents: read/write` somente em
+   `vickyAqui/aurora-launcher`.
+4. Defina `ORIGIN` com a HTTPS final do serviço (ex.: `https://aurora-admin.onrender.com`) e
+   `ALLOWED_ORIGINS` com a mesma URL.
 5. Sem disco persistente: o Prisma cria/usa as tabelas no Neon; o modpack vive só no GitHub.
 
 ### Uploads
