@@ -6,14 +6,11 @@
   import type { PageProps } from './$types'
   import { waitForServerRestart, sleep } from '$lib/utils/utils'
   import { fade } from 'svelte/transition'
-  import { getContext, onMount } from 'svelte'
-  import type { Env } from '$lib/utils/types'
+  import { onMount } from 'svelte'
   import LoadingSplash from '../../../components/layouts/LoadingSplash.svelte'
   import { callAction } from '$lib/utils/call'
 
   let { data }: PageProps = $props()
-
-  const env = getContext<Env>('env')
 
   let setupData = $state({
     language: '' as LanguageCode | '',
@@ -71,7 +68,7 @@
 </script>
 
 <svelte:head>
-  <title>{$l.setup.setup} • {env.name} AdminTool</title>
+  <title>{$l.setup.setup} · Aurora Admin</title>
 </svelte:head>
 
 {#if showLoader}
@@ -82,6 +79,11 @@
     <p transition:fade>Restarting...</p>
   </div>
 {/if}
+<div class="brand">
+  <img src="/images/aurora-icon.png" alt="Aurora Studios" />
+  <span>Aurora Studios</span>
+</div>
+
 <div class="progress">
   <span class:step-0={step == 0} class:step-1={step == 1} class:step-2={step == 2} class:step-3={step == 3} class:step-4={step == 4}></span>
 </div>
@@ -114,6 +116,29 @@
 {/if}
 
 <style lang="scss">
+  div.brand {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 22px;
+    position: relative;
+    z-index: 10;
+
+    img {
+      border-radius: 6px;
+      height: 24px;
+      width: 24px;
+    }
+
+    span {
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+  }
+
   div.splash {
     position: fixed;
     top: 0;

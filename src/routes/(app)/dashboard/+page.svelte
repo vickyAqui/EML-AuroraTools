@@ -1,16 +1,12 @@
 <script lang="ts">
   import { l } from '$lib/stores/language'
-  import getEnv from '$lib/utils/env'
   import getUser from '$lib/utils/user'
-  import Markdown from '../../../components/layouts/Markdown.svelte'
   import type { PageProps } from './$types'
   import { onDestroy, onMount } from 'svelte'
 
   let { data }: PageProps = $props()
 
-  const env = getEnv()
   const user = getUser()
-  const locale = env.language || 'en'
 
   let displayTime = $state('')
   let interval: ReturnType<typeof setInterval>
@@ -22,36 +18,19 @@
     minute: '2-digit',
     second: '2-digit'
   })
-  const dateFormatter = createDateFormatter({
-    timeZone: data.timeInfo.zone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-
-  function updateClock() {
-    const currentServerTime = Date.now() + timeDelta
-    displayTime = clockFormatter.format(new Date(currentServerTime))
-  }
-  updateClock()
 
   function createDateFormatter(options: Intl.DateTimeFormatOptions) {
     try {
-      return new Intl.DateTimeFormat(locale, options)
+      return new Intl.DateTimeFormat('pt-BR', options)
     } catch {
       return new Intl.DateTimeFormat('en', options)
     }
   }
 
-  function filterPosts(post: any) {
-    if (!post.filter) return true
-    return (post.filter as any[]).every((filter: string) => {
-      if (filter === 'admin') return user.isAdmin
-      return true
-    })
+  function updateClock() {
+    displayTime = clockFormatter.format(new Date(Date.now() + timeDelta))
   }
+  updateClock()
 
   onMount(() => {
     interval = setInterval(updateClock, 1000)
@@ -63,328 +42,246 @@
 </script>
 
 <svelte:head>
-  <title>{env.name} AdminTool</title>
+  <title>Aurora Admin · Aurora Studios</title>
 </svelte:head>
 
-<h2>{$l.common.home}</h2>
-
-<h3>{$l({ username: user.username }).dashboard.welcome}</h3>
-
-<div class="flex">
-  <div class="widgets">
-    <div class="widget">
-      <h4>{$l.dashboard.time}</h4>
-      <p class="time">{displayTime}</p>
-      <p class="zone">{data.timeInfo.zone}</p>
-    </div>
-    <div class="widget">
-      <h4>{$l.dashboard.serverStatus}</h4>
-      {#if data.serverStatus}
-        {#await data.streamed.pingServer}
-          <p class="top">
-            <span class="servername">{data.serverStatus.name}</span><span class="server-status-indicator pinging">-</span>
-          </p>
-          <p class="label">Players</p>
-          <p>-</p>
-        {:then serverStatus}
-          {#if serverStatus}
-            <p class="top">
-              <span class="servername">{serverStatus.name}</span><span
-                class="server-status-indicator"
-                class:online={serverStatus.ping >= 0 && serverStatus.ping !== Infinity}
-                class:offline={serverStatus.ping === Infinity}>{serverStatus.ping !== Infinity ? `${serverStatus.ping} ms` : '-'}</span
-              >
-            </p>
-            <p class="label">Players</p>
-            {#if serverStatus.ping !== Infinity && serverStatus.ping >= 0}
-              <p>{serverStatus.players.online} / {serverStatus.players.max}</p>
-            {:else}
-              <p>-</p>
-            {/if}
-          {:else}
-            <p>{$l.dashboard.undefinedServer}</p>
-            {#if user.isAdmin}
-              <a class="not-a" href="/dashboard/profiles"><button class="primary">Go to Profiles settings</button></a>
-            {/if}
-          {/if}
-        {:catch error}
-          <p>{$l.dashboard.undefinedServer}</p>
-          {#if user.isAdmin}
-            <a class="not-a" href="/dashboard/profiles"><button class="primary">Go to Profiles settings</button></a>
-          {/if}
-        {/await}
-      {:else}
-        <p>{$l.dashboard.undefinedServer}</p>
-        {#if user.isAdmin}
-          <a class="not-a" href="/dashboard/profiles"><button class="primary">Go to Profiles settings</button></a>
-        {/if}
-      {/if}
-    </div>
-    <div class="widget">
-      <h4>{$l.dashboard.launcherStatus}</h4>
-      <p class="label">Version</p>
-      <p>{data.launcherStatus?.version ?? '-'}</p>
-      <p class="label">Maintenance</p>
-      <p>
-        {data.launcherStatus?.maintenance === 'on'
-          ? 'On'
-          : data.launcherStatus?.maintenance === 'scheduled'
-            ? `Scheduled on ${dateFormatter.format(data.launcherStatus?.scheduledStartTime ?? new Date())}`
-            : 'Off'}
-      </p>
-    </div>
+<header class="hero">
+  <img src="/images/aurora-icon.png" alt="" />
+  <div>
+    <p class="eyebrow">Aurora Studios · Painel da equipe</p>
+    <h2>Bem-vinda, {user.username} ✦</h2>
+    <p>Publique o modpack e cuide dos arquivos do servidor. Tudo acontece no GitHub Releases.</p>
   </div>
-  <div class="news">
-    {#await data.streamed.fetchNews}
-      <section class="section">
-        <p>Loading...</p>
-      </section>
-    {:then news}
-      {#each news.filter(filterPosts) as post}
-        <section class="section">
-          <article class="blog-post">
-            <header class="post-header">
-              <div class="meta-tags">
-                <span class="date">
-                  <i class="fa-solid fa-calendar"></i>
-                  {new Date(post.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-                </span>
-                {#if post.author}
-                  <span class="author">
-                    <i class="fa-solid fa-user"></i>
-                    {post.author}
-                  </span>
-                {/if}
-                {#if post.tags}
-                  <div class="tags">
-                    {#each post.tags as tag}
-                      <span class="tag">#{tag}</span>
-                    {/each}
-                  </div>
-                {/if}
-              </div>
+</header>
 
-              <h2 class="post-title">{post.title}</h2>
-            </header>
+<div class="quick-grid">
+  <a class="quick-card featured" href="/dashboard/aurora">
+    <i class="fa-solid fa-star"></i>
+    <h3>Aurora Admin</h3>
+    <p>Envie mods e configurações, depois publique o <code>modpack.json</code> da release.</p>
+    <span class="go">Abrir painel <i class="fa-solid fa-arrow-right"></i></span>
+  </a>
 
-            {#if post.hero}
-              <div class="hero" style="background-image: url('https://emlproject.com{post.hero}')"></div>
-            {/if}
+  {#if user.profilePermissions.length > 0 || user.isAdmin}
+    <a class="quick-card" href="/dashboard/files-updater">
+      <i class="fa-solid fa-folder-open"></i>
+      <h3>Arquivos</h3>
+      <p>Confira os arquivos publicados por perfil do jogo.</p>
+      <span class="go">Ver arquivos <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
+  {/if}
 
-            <div class="doc-content">
-              <Markdown source={post.content} />
-            </div>
-          </article>
-        </section>
-      {:else}
-        <section class="section">
-          <p>{$l.dashboard.noNews}</p>
-        </section>
-      {/each}
-    {:catch error}
-      <section class="section">
-        <p>{$l.dashboard.noNews}</p>
-      </section>
-    {/await}
+  {#if user.isAdmin}
+    <a class="quick-card" href="/dashboard/profiles">
+      <i class="fa-solid fa-window-restore"></i>
+      <h3>Perfis</h3>
+      <p>Configure os perfis usados pelo launcher.</p>
+      <span class="go">Gerenciar <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
+
+    <a class="quick-card" href="/dashboard/emlat-settings">
+      <i class="fa-solid fa-users-gear"></i>
+      <h3>Equipe</h3>
+      <p>Usuários, PIN e permissões de acesso.</p>
+      <span class="go">Gerenciar <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
+  {/if}
+
+  <a class="quick-card" href="/dashboard/account">
+    <i class="fa-solid fa-circle-user"></i>
+    <h3>Minha conta</h3>
+    <p>Trocar usuário, senha, PIN ou tema do painel.</p>
+    <span class="go">Abrir conta <i class="fa-solid fa-arrow-right"></i></span>
+  </a>
+</div>
+
+<div class="info-row">
+  <div class="info-card">
+    <p class="label">{$l.dashboard.time}</p>
+    <p class="time">{displayTime}</p>
+    <p class="zone">{data.timeInfo.zone}</p>
+  </div>
+  <div class="info-card">
+    <p class="label">Armazenamento do modpack</p>
+    <p class="value"><i class="fa-brands fa-github"></i> GitHub Releases</p>
+    <p class="zone">O launcher baixa o modpack direto da release <code>modpack</code>.</p>
   </div>
 </div>
 
 <style lang="scss">
-  @use '../../../../static/scss/dashboard.scss';
-
-  div.flex {
+  header.hero {
+    align-items: center;
+    background:
+      radial-gradient(circle at 12% 15%, rgba(102, 210, 234, 0.2), transparent 45%),
+      linear-gradient(135deg, #06041c 0%, #151141 55%, #0d0a2e 100%);
+    border: 1px solid rgba(127, 119, 221, 0.32);
+    border-radius: 18px;
     display: flex;
-    gap: 25px;
-    margin-top: 50px;
+    gap: 22px;
+    margin-bottom: 25px;
+    padding: 28px 32px;
 
-    h4 {
-      margin: 0 0 10px 0;
+    img {
+      border-radius: 12px;
+      flex: 0 0 auto;
+      height: 64px;
+      width: 64px;
+    }
+
+    p {
+      margin: 4px 0;
+      max-width: 760px;
+    }
+
+    p.eyebrow {
+      color: #66d2ea;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      color: #f3f0ff;
+      font-size: 26px;
+      margin: 4px 0 2px;
+    }
+
+    p:last-child {
+      color: var(--text-secondary);
+      font-size: 14px;
     }
   }
 
-  div.widgets {
-    display: flex;
-    gap: 25px;
-    flex-direction: column;
+  div.quick-grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   }
 
-  div.news {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    overflow: hidden;
-  }
-
-  section.section {
-    flex: 1;
-    margin-top: 0;
-    display: flex;
-    gap: 30px;
-    flex-direction: column;
-    position: relative;
-
-    .blog-post {
-      &:not(:last-child) {
-        padding-bottom: 30px;
-        border-bottom: 2px solid var(--border-default);
-      }
-    }
-
-    .post-header {
-      max-width: 800px;
-      margin: 0 auto 30px auto;
-
-      h2.post-title {
-        font-size: 2rem;
-        margin-top: 10px;
-        margin-bottom: 0;
-        color: var(--text-primary);
-      }
-
-      .meta-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        color: var(--text-secondary);
-        font-size: 0.95rem;
-        margin-bottom: 10px;
-
-        span {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .tags {
-          display: flex;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-
-        .tag {
-          background: var(--surface-secondary);
-          color: var(--accent-color);
-          padding: 2px 8px;
-          border-radius: 4px;
-          font-size: 0.8rem;
-          font-weight: 600;
-        }
-      }
-    }
-
-    div.hero {
-      width: 100%;
-      max-width: 800px;
-      margin: 0 auto 30px auto;
-      aspect-ratio: 3 / 2;
-      background-size: cover;
-      background-position: center;
-      border-radius: 10px;
-      box-shadow: 0 4px 20px var(--shadow-raised-surface);
-      border: 1px solid var(--border-subtle, var(--text-primary));
-    }
-
-    div.doc-content {
-      max-width: 800px;
-      margin: 0 auto;
-    }
-  }
-
-  div.widget {
-    position: relative;
-    background-color: var(--surface-white);
-    padding: 30px;
+  a.quick-card {
+    background: var(--surface-white);
     border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    width: 250px;
+    border-bottom: none;
+    border-radius: 14px;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 175px;
+    padding: 22px;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.2s;
 
-    h4 {
-      margin-bottom: 25px;
+    &:hover {
+      border-color: rgba(127, 119, 221, 0.5);
+      box-shadow: 0 8px 24px rgba(127, 119, 221, 0.22);
+      transform: translateY(-2px);
     }
+
+    &.featured {
+      background: linear-gradient(140deg, rgba(127, 119, 221, 0.24), rgba(13, 10, 46, 0.82));
+      border-color: rgba(127, 119, 221, 0.45);
+    }
+
+    > i.fa-solid {
+      color: #8a80de;
+      font-size: 24px;
+    }
+
+    &.featured > i.fa-solid {
+      color: #66d2ea;
+    }
+
+    h3 {
+      color: var(--text-primary);
+      font-size: 17px;
+      margin: 0;
+    }
+
+    p {
+      color: var(--text-secondary);
+      flex: 1;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      color: #66d2ea;
+      padding: 1px 4px;
+    }
+
+    span.go {
+      color: #a6a0d6;
+      font-size: 12px;
+      font-weight: 600;
+    }
+  }
+
+  div.info-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 25px;
+  }
+
+  div.info-card {
+    background: var(--surface-white);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    flex: 1 1 240px;
+    padding: 20px 22px;
 
     p {
       margin: 0;
     }
 
+    p.label {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin: 0;
+    }
+
     p.time {
-      font-size: 2rem;
-      font-family: 'JetBrains Mono', Courier, monospace;
-      font-weight: 800;
+      font-size: 26px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
       text-align: center;
-      font-variant-numeric: tabular-nums !important;
-      margin: 0;
     }
 
-    p.zone {
-      text-align: center;
-      color: var(--text-secondary);
-      margin: 0;
-    }
-
-    p.top {
-      margin: 0;
+    p.value {
+      align-items: center;
       display: flex;
-      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 600;
+      gap: 8px;
 
-      span {
-        display: block;
-
-        &.servername {
-          font-weight: 600;
-          font-size: 1.2rem;
-          max-width: 150px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        &.server-status-indicator {
-          width: 50px;
-          font-weight: 600;
-          text-align: center;
-          font-size: 11px;
-          line-height: 1;
-          padding: 9px 10px;
-          border-radius: 5px;
-          background-color: var(--surface-control-active);
-          border: 1px solid var(--border-subtle);
-          margin-left: 10px;
-          position: relative;
-
-          &:after {
-            content: '';
-            display: block;
-            position: absolute;
-            top: -3px;
-            right: -3px;
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            margin: 0 auto;
-          }
-
-          &.online:after {
-            background-color: var(--status-success-color);
-            outline: 2px solid var(--dashboard-status-success-ring);
-          }
-
-          &.pinging:after {
-            background-color: var(--dashboard-status-warning);
-            outline: 2px solid var(--dashboard-status-warning-ring);
-          }
-
-          &.offline:after {
-            background-color: var(--status-error-color);
-            outline: 2px solid var(--dashboard-status-error-ring);
-          }
-        }
+      i {
+        color: #66d2ea;
       }
     }
 
-    button.primary,
-    p.label {
-      margin-top: 18px;
+    p.zone {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    code {
+      color: #a6a0d6;
+    }
+  }
+
+  @media (max-width: 720px) {
+    header.hero {
+      align-items: flex-start;
+      flex-direction: column;
+      padding: 22px;
     }
   }
 </style>

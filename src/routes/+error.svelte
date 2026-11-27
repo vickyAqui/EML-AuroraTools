@@ -1,11 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state'
   import { l } from '$lib/stores/language'
-  import getEnv from '$lib/utils/env'
   import type { NotificationCode } from '$lib/utils/notifications'
   import Footer from '../components/layouts/Footer.svelte'
-
-  const env = getEnv()
 
   const message = $state(page.status === 404 ? $l.notifications.NOT_FOUND_ERROR : page?.error?.code ? $l.notifications[page.error.code] : page?.error?.message || $l.notifications.INTERNAL_SERVER_ERROR)
 
@@ -15,12 +12,12 @@
 </script>
 
 <svelte:head>
-  <title>{page.status} • {env.name} AdminTool</title>
+  <title>{page.status} · Aurora Admin</title>
 </svelte:head>
 
 <div class="flex">
   <div class="img">
-    <img src="/images/emlat-mc.png" alt="EML AdminTool" />
+    <img src="/images/aurora-icon.png" alt="Aurora Studios" />
   </div>
   <div class="msg">
     <h1>

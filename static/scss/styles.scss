@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
 
 :root {
@@ -618,4 +618,194 @@ div.monaco-editor>div {
   * {
     font-family: 'Consolas', 'Courier New', monospace;
   }
+}
+
+/* ============================================================
+   Aurora Studios — identidade do launcher aplicada ao painel.
+   Sobrescreve as paletas padrão do AdminTool (laranja/claro).
+   ============================================================ */
+:root,
+:root.dark-theme {
+  color-scheme: dark;
+
+  --accent-color: #7f77dd;
+  --accent-hover-color: #968ee6;
+  --accent-focus-ring: #7f77dd44;
+  --accent-button-background: #6f66cf;
+  --accent-soft-background: rgba(127, 119, 221, 0.16);
+  --accent-soft-hover-background: rgba(127, 119, 221, 0.24);
+  --accent-overlay-background: rgba(127, 119, 221, 0.25);
+  --accent-overlay-border: rgba(127, 119, 221, 0.75);
+
+  --status-error-color: #ff7a9e;
+  --status-success-color: #5dcaa5;
+
+  --surface-page: #06041c;
+  --surface-white: rgba(13, 10, 46, 0.82);
+  --surface-medium: #151141;
+  --surface-secondary: #0d0a2e;
+  --surface-control-active: rgba(127, 119, 221, 0.2);
+  --surface-control-hover: rgba(255, 255, 255, 0.09);
+  --surface-code-background: #0d0a2e;
+  --surface-danger-soft: rgba(255, 122, 158, 0.14);
+  --surface-success-soft: rgba(93, 202, 165, 0.14);
+  --surface-dark-overlay: rgba(6, 4, 28, 0.7);
+  --surface-selection-overlay: rgba(127, 119, 221, 0.25);
+  --surface-hover-overlay: rgba(255, 255, 255, 0.08);
+  --surface-danger-overlay: rgba(255, 122, 158, 0.16);
+  --surface-hover-subtle: rgba(255, 255, 255, 0.04);
+
+  --text-on-accent: #0b0824;
+  --text-primary: #f3f0ff;
+  --text-secondary: #a6a0d6;
+  --text-muted: #8f89be;
+  --text-error-bright: #ff9eba;
+  --text-version-outdated: #ff7a9e;
+  --link-color: #66d2ea;
+  --management-success-text: #5dcaa5;
+  --management-error-text: #ff7a9e;
+
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-default: rgba(255, 255, 255, 0.18);
+  --border-footer: rgba(255, 255, 255, 0.1);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-color2: rgba(255, 255, 255, 0.18);
+
+  --button-primary-shadow: #2e285e;
+  --button-primary-hover-shadow: #3b3478;
+  --button-secondary-shadow: #0d0a2e;
+  --button-secondary-hover-shadow: #151141;
+  --button-danger-primary-shadow: #5c1428;
+  --button-danger-primary-hover-background: #ff7a9e;
+  --button-danger-primary-hover-shadow: #7a1b37;
+  --button-danger-primary-focus-ring: #ff7a9e33;
+  --button-danger-secondary-shadow: #3a1524;
+  --button-danger-secondary-focus-ring: #ff7a9e33;
+
+  --dashboard-status-success-ring: rgba(93, 202, 165, 0.3);
+  --dashboard-status-warning: #f4c430;
+  --dashboard-status-warning-ring: rgba(244, 196, 48, 0.3);
+  --dashboard-status-error-ring: rgba(255, 122, 158, 0.3);
+  --stats-warning-text: #f4c430;
+  --stats-warning-background: rgba(244, 196, 48, 0.14);
+
+  --password-strength-very-weak: #ff7a9e;
+  --password-strength-weak: #ff9e7a;
+  --password-strength-medium: #f4c430;
+  --password-strength-strong: #66d2ea;
+  --password-strength-very-strong: #5dcaa5;
+
+  --notification-info-background: rgba(102, 210, 234, 0.18);
+  --notification-info-border: rgba(102, 210, 234, 0.45);
+  --notification-warning-background: rgba(244, 196, 48, 0.16);
+  --notification-warning-border: rgba(244, 196, 48, 0.4);
+  --notification-success-background: rgba(93, 202, 165, 0.16);
+  --notification-success-border: rgba(93, 202, 165, 0.4);
+  --notification-error-background: rgba(255, 122, 158, 0.16);
+  --notification-error-border: rgba(255, 122, 158, 0.4);
+  --markdown-note-success: #5dcaa5;
+  --markdown-note-tip: #a89bff;
+  --markdown-note-warning: #f4c430;
+  --markdown-note-danger: #ff7a9e;
+
+  --shadow-raised-surface: rgba(0, 0, 0, 0.45);
+  --shadow-notification: rgba(0, 0, 0, 0.5);
+  --shadow-modal: rgba(0, 0, 0, 0.7);
+  --overlay-modal: rgba(0, 0, 0, 0.65);
+  --overlay-loading-background: rgba(6, 4, 28, 0.75);
+  --shadow-control: rgba(0, 0, 0, 0.4);
+  --loading-indicator-color: #f3f0ff;
+  --transparent-color: rgba(0, 0, 0, 0);
+
+  --chart-fallback-color: #3b3666;
+  --chart-ram-max-color: #ff7a9e;
+  --chart-ram-max-fill: rgba(255, 122, 158, 0.12);
+  --chart-ram-min-fill: rgba(127, 119, 221, 0.12);
+  --chart-series-1: #7f77dd;
+  --chart-series-2: #66d2ea;
+  --chart-series-3: #5dcaa5;
+  --chart-series-4: #ff7a9e;
+  --chart-series-5: #8a80de;
+  --chart-series-6: #f4c430;
+  --chart-os-windows: #66d2ea;
+  --chart-os-macos: #8a80de;
+  --chart-os-linux: #5dcaa5;
+  --chart-auth-cracked: #ff7a9e;
+  --chart-auth-microsoft: #7f77dd;
+  --chart-auth-azauth: #66d2ea;
+  --chart-auth-yggdrasil: #f4c430;
+
+  /* Variáveis legadas ainda usadas por alguns componentes. */
+  --primary-color: #7f77dd;
+  --primary-color-hover: #968ee6;
+  --primary-tr-color-hover: rgba(127, 119, 221, 0.2);
+  --primary-dark-color: #6f66cf;
+  --primary-light-color: #151141;
+  --primary-light-color-hover: #1d1857;
+  --secondary-color: #151141;
+  --secondary-color-hover: #1d1857;
+  --primary-shadow-dark-color: #2e285e;
+  --primary-shadow-dark-color-hover: #3b3478;
+  --secondary-shadow-dark-color: #06041c;
+  --secondary-shadow-dark-color-hover: #0d0a2e;
+  --background-light-color: #0d0a2e;
+  --background-color: #06041c;
+  --background-medium-color: #151141;
+  --red-color: #ff7a9e;
+  --green-color: #5dcaa5;
+  --info-color: #66d2ea;
+  --warning-text-color: #f4c430;
+  --text-light-color: #f3f0ff;
+  --text-dark-color: #f3f0ff;
+  --text-main: #f3f0ff;
+  --text-muted-color: #a6a0d6;
+  --surface-color: #0d0a2e;
+  --surface-hover-color: #151141;
+  --loading-overlay-color: rgba(6, 4, 28, 0.7);
+  --danger-surface-color: rgba(255, 122, 158, 0.14);
+  --success-surface-color: rgba(93, 202, 165, 0.14);
+  --warning-surface-color: rgba(244, 196, 48, 0.14);
+  --image-overlay-color: rgba(6, 4, 28, 0.8);
+  --code-background-color: #0d0a2e;
+  --scrollbar-track-color: #06041c;
+  --scrollbar-thumb-color: #2a2560;
+  --scrollbar-thumb-hover-color: #3d367c;
+  --skeleton-color: #151141;
+  --skeleton-highlight-color: #1d1857;
+  --alert-tip-color: #5dcaa5;
+  --alert-important-color: #a89bff;
+  --alert-warning-color: #f4c430;
+  --alert-caution-color: #ff7a9e;
+  --gray-gradient: linear-gradient(#151141, #0d0a2e);
+}
+
+html {
+  background-color: #06041c;
+}
+
+body {
+  background-color: #06041c;
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgba(127, 119, 221, 0.24), transparent 55%),
+    radial-gradient(ellipse at 85% 85%, rgba(102, 210, 234, 0.14), transparent 60%);
+  background-attachment: fixed;
+  color: #f3f0ff;
+}
+
+* {
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+section.section,
+div.widget,
+form,
+div.account-dropdown {
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+button.primary {
+  background: linear-gradient(135deg, #6f66cf 0%, #8a80de 55%, #66d2ea 140%);
+  border-color: transparent;
+  color: #0b0824;
+  font-weight: 600;
 }

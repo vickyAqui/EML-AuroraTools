@@ -2,7 +2,6 @@
   import { l } from '$lib/stores/language'
   import LoadingSplash from '../../../components/layouts/LoadingSplash.svelte'
   import type { PageProps } from './$types'
-  import getEnv from '$lib/utils/env'
   import Footer from '../../../components/layouts/Footer.svelte'
   import { applyAction, enhance } from '$app/forms'
   import type { SubmitFunction } from '@sveltejs/kit'
@@ -10,8 +9,6 @@
   import { addNotification } from '$lib/stores/notifications'
 
   let { data }: PageProps = $props()
-
-  const env = getEnv()
 
   let showLoader = $state(false)
 
@@ -105,7 +102,7 @@
 </script>
 
 <svelte:head>
-  <title>{$l.auth.register} • {env.name} AdminTool</title>
+  <title>{$l.auth.register} · Aurora Admin</title>
 </svelte:head>
 
 <form method="POST" action="?/register" use:enhance={enhanceForm}>
@@ -113,8 +110,9 @@
     <LoadingSplash transparent />
   {/if}
 
+  <img class="brand" src="/images/aurora-icon.png" alt="Aurora Studios" />
   <h2>{$l.auth.register}</h2>
-  <p>{env.name} AdminTool</p>
+  <p>Aurora Studios · Painel da equipe</p>
 
   <label for="username">{$l.common.username}</label>
   <input type="text" id="username" name="username" bind:value={username} />

@@ -1,112 +1,29 @@
 <script lang="ts">
   import type { PageProps } from './$types'
-  import { fade } from 'svelte/transition'
-  import { onMount } from 'svelte'
   import getEnv from '$lib/utils/env'
-  import { addNotification } from '$lib/stores/notifications'
   import { l } from '$lib/stores/language'
-  import LoadingSplash from '../../../../components/layouts/LoadingSplash.svelte'
   import { IUserStatus } from '$lib/utils/db'
   import UserManagement from '../../../../components/contents/UserManagement.svelte'
   import EditEMLAdminToolModal from '../../../../components/modals/EditEMLAdminToolModal.svelte'
-  import { waitForServerRestart, sleep } from '$lib/utils/utils'
-  import { callAction } from '$lib/utils/call'
-  import Markdown from '../../../../components/layouts/Markdown.svelte'
-  import UninstallModal from '../../../../components/modals/UninstallModal.svelte'
 
   let { data = $bindable() }: PageProps = $props()
 
   const env = getEnv()
 
-  const updateWarning = `Are you sure you want to update EML AdminTool?
-Please note that EML AdminTool, and therefore the Launchers too, will be unavailable during the update (about 1 minutes downtime).`
-
-  let showLoader = $state(false)
   let showEditAdminToolModal = $state(false)
-  let showUninstallModal = $state(false)
-
   let selectedUserId = $state(data.users[0].id)
-  let updateMessage: string = $state('')
-
-  onMount(() => {
-    if (window.location.search.includes('updated=true')) {
-      const message = $l.notifications.EMLAT_UPDATED
-      addNotification('INFO', message)
-      window.history.replaceState({}, document.title, window.location.pathname)
-    }
-  })
 
   function editAdminToolModal() {
     showEditAdminToolModal = true
   }
-
-  async function runUpdate() {
-    if (!confirm(updateWarning)) return
-
-    updateMessage = 'Updating...'
-    showLoader = true
-    document.body.style.overflow = 'hidden'
-
-    try {
-      const status = await callAction({ url: '/dashboard/emlat-settings', action: 'updateEMLAT', formData: new FormData() }, $l)
-      if (status?.data.dev) {
-        await sleep(2000)
-        updateMessage = '[DEV] Update is working!'
-        await sleep(2000)
-        window.location.href = '/dashboard/emlat-settings?updated=true'
-      } else {
-        await waitForServerRestart(12, '/dashboard/emlat-settings?updated=true', data.update.currentVersion)
-      }
-    } catch (err) {
-      console.error('Failed to update:', err)
-      addNotification('ERROR', $l.notifications.EMLAT_UPDATE_FAILED)
-      showLoader = false
-      document.body.style.overflow = 'auto'
-      return
-    }
-  }
-
-  async function reset() {
-    if (!confirm($l.dashboard.emlatSettings.dangerZone.resetEMLATWarning)) return
-    if (!confirm($l.dashboard.emlatSettings.dangerZone.areYouSure)) return
-
-    updateMessage = 'Resetting...'
-    showLoader = true
-
-    try {
-      await callAction({ url: '/dashboard/emlat-settings', action: 'resetEMLAT', formData: new FormData() }, $l)
-      await waitForServerRestart(10)
-    } catch (err) {
-      console.error('Failed to reset:', err)
-      addNotification('ERROR', $l.notifications.EMLAT_RESET_FAILED)
-      showLoader = false
-      document.body.style.overflow = 'auto'
-      return
-    }
-  }
 </script>
 
 <svelte:head>
-  <title>{$l.dashboard.emlatSettings.title} • {env.name} AdminTool</title>
+  <title>{$l.dashboard.emlatSettings.title} · Aurora Admin</title>
 </svelte:head>
-
-{#if showLoader}
-  <div class="splash" transition:fade>
-    <div>
-      <LoadingSplash />
-    </div>
-    {#if updateMessage}
-      <p transition:fade>{updateMessage}</p>
-    {/if}
-  </div>
-{/if}
 
 {#if showEditAdminToolModal}
   <EditEMLAdminToolModal bind:show={showEditAdminToolModal} />
-{/if}
-
-{#if showUninstallModal}
-  <UninstallModal bind:show={showUninstallModal} />
 {/if}
 
 <h2>{$l.dashboard.emlatSettings.title}</h2>
@@ -182,90 +99,6 @@ Please note that EML AdminTool, and therefore the Launchers too, will be unavail
 
     <div class="content-list">
       <UserManagement bind:selectedUserId {data} />
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <h3>{$l.dashboard.emlatSettings.update.title}</h3>
-
-  {#if data.update.currentVersion.includes('beta') || data.update.latestVersion.includes('alpha')}
-    <div class="no-update">
-      <p><i class="fa-solid fa-times-circle"></i></p>
-      <p>
-        You are using a alpha/beta version of EML AdminTool. This version is not linked to the update system, so you have to update manually.
-        <br /> Please see <a href="https://github.com/Electron-Minecraft-Launcher/EML-AdminTool/" target="_blank">GitHub</a> to get the latest version.
-      </p>
-    </div>
-  {:else}
-    <div class="container">
-      <div>
-        <p class="label">{$l.dashboard.emlatSettings.update.currentVersion}</p>
-        <p>EML AdminTool {data.update.currentVersion}</p>
-      </div>
-
-      <div>
-        <p class="label">{$l.dashboard.emlatSettings.update.latestVersion}</p>
-        <p>EML AdminTool {data.update.latestVersion}</p>
-      </div>
-    </div>
-
-    {#if data.update.currentVersion != data.update.latestVersion}
-      <div class="updater">
-        <div style="line-height: 1;">
-          <img src={data.update.logoUrl} alt="Version logo" />
-        </div>
-        <div>
-          <p class="release-name"><b>EML AdminTool {data.update.latestVersion}</b></p>
-          <p class="release-date">
-            {$l({ date: new Date(data.update.releaseDate).toLocaleDateString() }).dashboard.emlatSettings.update.releasedOn}
-            –
-            <a href="https://github.com/Electron-Minecraft-Launcher/EML-AdminTool/releases/tag/v{data.update.latestVersion}" target="_blank">
-              {$l.dashboard.emlatSettings.update.openGithub}&nbsp;&nbsp;<i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 12px"></i>
-            </a>
-          </p>
-        </div>
-        <div class="actions">
-          <button class="secondary" onclick={runUpdate}>{$l.dashboard.emlatSettings.update.runUpdate}</button>
-        </div>
-      </div>
-      <div class="changelogs">
-        <div class="changelogs-in">
-          <Markdown source={data.update.changelogs} />
-        </div>
-      </div>
-    {/if}
-  {/if}
-</section>
-
-<section class="section">
-  <h3>{$l.dashboard.emlatSettings.vpsAndDockerInfo.title}</h3>
-
-  <div class="container">
-    <div>
-      <p class="label">{$l.dashboard.emlatSettings.vpsAndDockerInfo.dockerInfo}</p>
-      <p>{data.vps.os}</p>
-    </div>
-
-    <div>
-      <p class="label">{$l.dashboard.emlatSettings.vpsAndDockerInfo.storage}</p>
-      <span class="storage">
-        <span class="storage-progress" style={'width: ' + (data.vps.storage[0] / data.vps.storage[1]) * 200 + 'px'}></span>
-      </span>
-      {Math.round((data.vps.storage[0] / data.vps.storage[1]) * 100)}%
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <h3>{$l.dashboard.emlatSettings.dangerZone.title}</h3>
-
-  <div class="container">
-    <div>
-      <button class="primary danger" onclick={reset}>{$l.dashboard.emlatSettings.dangerZone.reset}</button>
-    </div>
-    <div>
-      <button class="secondary danger" onclick={() => (showUninstallModal = true)}>{$l.dashboard.emlatSettings.dangerZone.uninstall}</button>
     </div>
   </div>
 </section>

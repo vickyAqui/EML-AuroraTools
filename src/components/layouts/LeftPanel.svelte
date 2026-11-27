@@ -53,11 +53,10 @@
 
   <div class="hoverable"></div>
 
-  {#if leftPanelOpen}
-    <h1>EML AdminTool</h1>
-  {:else}
-    <h1><span>EML</span>AT</h1>
-  {/if}
+  <h1 class:collapsed={!leftPanelOpen}>
+    <img src="/images/aurora-icon.png" alt="" />
+    {#if leftPanelOpen}<span>Aurora Admin</span>{/if}
+  </h1>
 
   <a href="/dashboard" class:active={page.url.pathname == '/dashboard'}><i class="fa-solid fa-house"></i>{$l.common.home}</a>
   {#if user.isAdmin}
@@ -75,51 +74,15 @@
     <div class="h4"><hr style="border-color: var(--text-secondary); border-top: 0; position: relative; top: 5px;" /></div>
   {/if}
 
-  {#if user.profilePermissions.length > 0 || user.isAdmin}
-    <a href="/dashboard/files-updater" class:active={page.url.pathname == '/dashboard/files-updater'}>
-      <i class="fa-solid fa-folder-open"></i>Files Updater
-    </a>
-  {/if}
-
   {#if user.p_filesUpdater > 0 || user.isAdmin}
     <a href="/dashboard/aurora" class:active={page.url.pathname == '/dashboard/aurora'}>
       <i class="fa-solid fa-star"></i>Aurora Admin
     </a>
   {/if}
 
-  {#if user.p_bootstraps}
-    <a href="/dashboard/bootstraps" class:active={page.url.pathname == '/dashboard/bootstraps'}>
-      <i class="fa-solid fa-arrows-rotate"></i>Bootstraps
-    </a>
-  {/if}
-
-  {#if user.p_maintenance}
-    <a href="/dashboard/maintenance" class:active={page.url.pathname == '/dashboard/maintenance'}>
-      <i class="fa-solid fa-screwdriver-wrench"></i>Maintenance
-    </a>
-  {/if}
-
-  {#if user.p_news}
-    <a href="/dashboard/news" class:active={page.url.pathname == '/dashboard/news'}>
-      <i class="fa-solid fa-newspaper"></i>News
-    </a>
-  {/if}
-
-  {#if user.p_backgrounds}
-    <a href="/dashboard/backgrounds" class:active={page.url.pathname == '/dashboard/backgrounds'}>
-      <i class="fa-solid fa-image"></i>Backgrounds
-    </a>
-  {/if}
-
-  {#if user.p_stats}
-    <a href="/dashboard/stats" class:active={page.url.pathname == '/dashboard/stats'}>
-      <i class="fa-solid fa-chart-simple"></i>Stats
-    </a>
-  {/if}
-
-  {#if user.p_crashReports}
-    <a href="/dashboard/crash-reports" class:active={page.url.pathname == '/dashboard/crash-reports'}>
-      <i class="fa-solid fa-bug"></i>Crash Reports
+  {#if user.profilePermissions.length > 0 || user.isAdmin}
+    <a href="/dashboard/files-updater" class:active={page.url.pathname == '/dashboard/files-updater'}>
+      <i class="fa-solid fa-folder-open"></i>Arquivos
     </a>
   {/if}
 
@@ -165,11 +128,8 @@
         line-height: 1;
         max-height: 35px;
         margin-bottom: 35px;
-
-        span {
-          font-size: 15px;
-          display: block;
-        }
+        justify-content: flex-start;
+        gap: 0;
       }
 
       a.account {
@@ -224,17 +184,32 @@
   }
 
   h1 {
-    margin: 5px 0 40px 0;
-    font-size: 20px;
-    max-height: 30px;
+    align-items: center;
+    background: var(--surface-white);
     color: var(--text-primary);
-    text-align: center;
+    display: flex;
+    font-size: 16px;
+    gap: 10px;
+    margin: 5px 0 40px 0;
+    max-height: 42px;
+    overflow: hidden;
+    position: relative;
     transition: all 0.3s;
     white-space: nowrap;
-    overflow: hidden;
-    background: var(--surface-white);
     z-index: 100;
-    position: relative;
+
+    img {
+      border-radius: 6px;
+      flex: 0 0 auto;
+      height: 28px;
+      width: 28px;
+    }
+
+    span {
+      color: var(--text-primary);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
   }
 
   h4 {
@@ -270,7 +245,9 @@
     }
 
     &.active {
-      background: var(--surface-control-active);
+      background: var(--accent-soft-background);
+      box-shadow: inset 3px 0 0 var(--accent-color);
+      color: var(--text-primary);
     }
 
     i.fa-solid {
@@ -355,7 +332,9 @@
     }
 
     &.active {
-      background: var(--surface-control-active);
+      background: var(--accent-soft-background);
+      box-shadow: inset 3px 0 0 var(--accent-color);
+      color: var(--text-primary);
     }
 
     i.fa-solid {

@@ -18,7 +18,7 @@ h2+p {
 
 form {
   width: 500px;
-  margin: 15vh auto 100px auto;
+  margin: 12vh auto 100px auto;
   transition: opacity 0.5s;
   display: block;
   opacity: 1;
@@ -26,10 +26,20 @@ form {
 
   background-color: var(--surface-white);
   padding: 50px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border: 1px solid rgba(127, 119, 221, 0.28);
+  border-radius: 18px;
 
-  box-shadow: 0 5px 50px var(--shadow-control);
+  box-shadow:
+    0 8px 32px rgba(127, 119, 221, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+img.brand {
+  border-radius: 14px;
+  display: block;
+  height: 72px;
+  margin: 0 auto 18px;
+  width: 72px;
 }
 
 label {
