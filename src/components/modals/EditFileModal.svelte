@@ -187,7 +187,7 @@
     margin-top: 20px;
     overflow-y: auto;
     overflow-x: auto;
-    font-family: 'Courier New', Courier, monospace;
+    font-family: var(--font-mono);
     border-radius: 5px;
   }
 </style>

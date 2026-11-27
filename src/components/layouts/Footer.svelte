@@ -8,37 +8,34 @@
 <footer>
   <hr />
   <p>
-    Aurora Studios · Painel da equipe v{env.version} –
-    <a href="https://github.com/vickyAqui/EML-AuroraTools" target="_blank">GitHub</a> –
+    Painel da equipe Aurora Studios, versão {env.version}.
+    <a href="https://github.com/vickyAqui/EML-AuroraTools" target="_blank">Código do painel</a>
     <a href="https://github.com/vickyAqui/aurora-launcher/releases/tag/modpack" target="_blank">Modpack</a>
   </p>
 </footer>
 
 <style lang="scss">
   footer {
-    width: calc(100% - 200px);
-    text-align: center;
-    margin-top: 75px;
-    padding-bottom: 30px;
-    position: absolute;
-    bottom: -107px;
-    z-index: 0;
+    margin-top: 70px;
+    padding-bottom: 12px;
+    width: 100%;
   }
 
   p {
-    font-size: 13px;
-    line-height: 1.4;
-    opacity: 0.8;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  a + a {
+    margin-left: 18px;
   }
 
   hr {
     background-color: var(--border-footer);
+    border: 0;
     height: 1px;
-    border-width: 0px;
-    margin-bottom: 30px;
-  }
-
-  i.fa-solid.fa-bug {
-    font-size: 12px;
+    margin-bottom: 20px;
   }
 </style>

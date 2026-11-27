@@ -335,49 +335,24 @@
   @use '../../../../../static/scss/dashboard.scss';
 
   .aurora {
-    --accent-color: #7f77dd;
-    --accent-hover-color: #968ee6;
-    --accent-focus-ring: #7f77dd44;
-    --accent-button-background: #6f66cf;
-    --accent-soft-background: rgba(127, 119, 221, 0.16);
-    --accent-soft-hover-background: rgba(127, 119, 221, 0.24);
-    --accent-overlay-background: rgba(127, 119, 221, 0.25);
-    --accent-overlay-border: rgba(127, 119, 221, 0.75);
-    --button-primary-shadow: #2e285e;
-    --button-primary-hover-shadow: #3b3478;
-
     header.hero {
-      background:
-        radial-gradient(circle at 12% 15%, rgba(102, 210, 234, 0.22), transparent 45%),
-        linear-gradient(135deg, #06041c 0%, #151141 55%, #0d0a2e 100%);
-      border: 1px solid rgba(127, 119, 221, 0.32);
-      border-radius: 18px;
-      color: #f3f0ff;
-      margin-bottom: 25px;
-      padding: 28px 32px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 26px;
+      padding-bottom: 20px;
 
       h2 {
-        color: #f3f0ff;
         margin-bottom: 8px;
       }
 
       p {
         color: var(--text-secondary);
         margin: 5px 0;
-        max-width: 900px;
+        max-width: 72ch;
       }
 
       p.base-url {
-        color: #66d2ea;
-        font-size: 13px;
-        opacity: 0.9;
-      }
-
-      code {
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 4px;
-        color: #a6a0d6;
-        padding: 1px 5px;
+        color: var(--glacier);
+        font-size: 12px;
       }
     }
 
@@ -422,13 +397,14 @@
 
     .badge {
       background: var(--accent-soft-background);
-      border-radius: 4px;
-      color: var(--accent-button-background);
+      border: 1px solid rgba(127, 119, 221, 0.3);
+      border-radius: 5px;
+      color: var(--aurora-bright);
       display: inline-block !important;
-      font-size: 12px;
-      font-weight: bold;
+      font-size: 11px;
+      font-weight: 600;
       margin-bottom: 3px;
-      padding: 2px 7px;
+      padding: 2px 8px;
     }
 
     .muted {
@@ -437,7 +413,7 @@
     }
 
     .sha1 {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
     }
 
     div.form-grid {
@@ -465,9 +441,10 @@
 
     p.feedback,
     ul.problems {
-      border-radius: 5px;
-      margin-bottom: 15px;
-      padding: 10px 14px;
+      border-radius: var(--radius-control);
+      border-left: 3px solid currentColor;
+      margin-bottom: 16px;
+      padding: 12px 16px;
     }
 
     p.feedback.error,

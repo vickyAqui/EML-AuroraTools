@@ -466,7 +466,7 @@
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-      font-family: 'Poppins';
+      font-family: var(--font-ui);
       background: none;
       width: 100% !important;
       line-height: 15px;
@@ -490,7 +490,7 @@
     background: var(--surface-code-background);
     padding: 2px 4px;
     border-radius: 4px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 13px;
   }
 

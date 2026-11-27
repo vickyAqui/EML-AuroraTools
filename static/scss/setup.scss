@@ -1,25 +1,23 @@
 h2 {
+  font-size: 28px;
+  margin: 0 0 20px;
   text-align: center;
-  font-size: 32px;
-  margin: 0 0 20px 0;
-  transition: opacity 0.5s, display 0.5s;
 }
 
 h2 + p {
-  margin-bottom: 30px;
+  margin-bottom: 28px;
   text-align: center;
 }
 
 form {
-  width: 750px;
-  margin: 12vh auto 30px auto;
-  transition: opacity 0.5s;
-  position: relative;
+  backdrop-filter: blur(18px) saturate(140%);
   background-color: var(--surface-white);
-  padding: 50px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  box-shadow: 0 5px 50px var(--shadow-control);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  margin: 10vh auto 40px;
+  padding: 40px;
+  position: relative;
+  width: min(750px, calc(100vw - 32px));
 }
 
 button.primary {
@@ -28,6 +26,6 @@ button.primary {
 
 div.actions {
   display: flex;
-  justify-content: space-between;
   flex-direction: row-reverse;
+  justify-content: space-between;
 }

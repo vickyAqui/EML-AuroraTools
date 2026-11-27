@@ -384,7 +384,7 @@
     background: var(--surface-code-background);
     padding: 10px;
     border-radius: 4px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     border: 1px solid var(--border-subtle);
     margin: 0;
   }
@@ -443,7 +443,7 @@
         &.path {
           display: block;
           font-size: 14px;
-          font-family: 'Fira Code', monospace;
+          font-family: var(--font-mono);
         }
 
         &.size {
@@ -457,7 +457,7 @@
           display: inline-block;
           font-size: 12px;
           color: var(--text-muted);
-          font-family: 'Fira Code', monospace;
+          font-family: var(--font-mono);
         }
       }
 

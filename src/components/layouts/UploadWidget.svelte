@@ -60,7 +60,7 @@
     padding: 15px 20px;
     z-index: 9999;
     gap: 20px;
-    font-family: 'Poppins', sans-serif;
+    font-family: var(--font-ui);
     width: 450px;
     flex-shrink: 0;
 

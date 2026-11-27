@@ -385,7 +385,7 @@
       text-overflow: ellipsis;
       max-width: 250px;
       vertical-align: bottom;
-      font-family: 'Poppins';
+      font-family: var(--font-ui);
       background: none;
       line-height: 15px;
 
@@ -416,7 +416,7 @@
     margin-top: 20px;
     overflow-y: auto;
     overflow-x: auto;
-    font-family: 'Courier New', Courier, monospace;
+    font-family: var(--font-mono);
     border-radius: 5px;
   }
 
@@ -454,7 +454,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-family: 'Poppins';
+    font-family: var(--font-ui);
     background: none;
     line-height: 15px;
     margin-left: 5px;
@@ -510,7 +510,7 @@
       width: 100%;
       position: relative;
       text-align: left;
-      font-family: 'Poppins';
+      font-family: var(--font-ui);
       background: none;
       line-height: 15px;
 

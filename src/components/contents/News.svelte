@@ -285,7 +285,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     max-width: 250px;
-    font-family: 'Poppins';
+    font-family: var(--font-ui);
     background: none;
     line-height: 15px;
 

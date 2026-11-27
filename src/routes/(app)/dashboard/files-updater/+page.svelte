@@ -260,24 +260,31 @@
 
   div.profile-tabs {
     display: flex;
-    gap: 10px;
-    border-bottom: 2px solid var(--border-subtle);
+    gap: 6px;
+    border-bottom: 1px solid var(--hairline);
     overflow-x: auto;
     overflow-y: hidden;
 
     button {
-      border: none;
-      border-bottom: 2px solid var(--transparent-color);
-      border-radius: 5px 5px 0 0;
+      border: 1px solid transparent;
+      border-bottom: 2px solid transparent;
+      border-radius: var(--radius-control) var(--radius-control) 0 0;
       background: none;
-      padding: 15px 20px;
-      font-weight: bold;
+      min-height: 38px;
+      padding: 9px 16px;
+      font-weight: 500;
       color: var(--text-secondary) !important;
-      font-size: 1em;
+      font-size: 13px !important;
+
+      &:hover {
+        background: var(--field-hover);
+        color: var(--starlight) !important;
+      }
 
       &.active {
-        color: var(--accent-color) !important;
-        border-bottom: 2px solid var(--accent-color);
+        background: var(--accent-soft-background);
+        color: var(--starlight) !important;
+        border-bottom-color: var(--aurora);
       }
     }
   }
@@ -344,28 +351,30 @@
 
       button {
         display: inline;
-        border-bottom: none;
-        color: var(--text-primary);
-        font-size: 18.72px;
-        border-radius: 5px;
-        padding: 10px 15px;
-        font-weight: bold;
-        position: relative;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        color: var(--text-secondary);
+        font-family: var(--font-ui);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.4;
+        min-height: 32px;
         overflow: hidden;
-        white-space: nowrap;
-        font-family: 'Poppins';
-        background: none;
+        padding: 6px 12px;
+        position: relative;
         vertical-align: top;
-        line-height: 28.72px;
+        white-space: nowrap;
+        background: none;
 
         &:hover {
-          color: var(--accent-hover-color);
-          background: var(--surface-control-hover);
-          color: var(--text-primary);
+          color: var(--starlight);
+          background: var(--field-hover);
         }
 
         &.active {
-          background: var(--surface-control-active);
+          background: var(--accent-soft-background);
+          border-color: rgba(127, 119, 221, 0.35);
+          color: var(--starlight);
         }
       }
     }

@@ -45,243 +45,227 @@
   <title>Aurora Admin · Aurora Studios</title>
 </svelte:head>
 
-<header class="hero">
-  <img src="/images/aurora-icon.png" alt="" />
-  <div>
-    <p class="eyebrow">Aurora Studios · Painel da equipe</p>
-    <h2>Bem-vinda, {user.username} ✦</h2>
-    <p>Publique o modpack e cuide dos arquivos do servidor. Tudo acontece no GitHub Releases.</p>
-  </div>
+<header class="page-head">
+  <p class="kicker">Painel da equipe</p>
+  <h2>Bem-vinda, {user.username}</h2>
+  <p class="intro">Publique o modpack e cuide dos arquivos do servidor. Tudo acontece na release <code>modpack</code>.</p>
 </header>
 
-<div class="quick-grid">
-  <a class="quick-card featured" href="/dashboard/aurora">
-    <i class="fa-solid fa-star"></i>
-    <h3>Aurora Admin</h3>
-    <p>Envie mods e configurações, depois publique o <code>modpack.json</code> da release.</p>
-    <span class="go">Abrir painel <i class="fa-solid fa-arrow-right"></i></span>
-  </a>
+<div class="status-strip">
+  <div>
+    <span class="label">Armazenamento</span>
+    <span class="value"><i class="fa-brands fa-github"></i> GitHub Releases</span>
+  </div>
+  <div>
+    <span class="label">Perfil do launcher</span>
+    <span class="value">aurora-studios</span>
+  </div>
+  <div>
+    <span class="label">{$l.dashboard.time}</span>
+    <span class="value time">{displayTime} <small>{data.timeInfo.zone}</small></span>
+  </div>
+</div>
 
+<a class="main-action" href="/dashboard/aurora">
+  <i class="fa-solid fa-star"></i>
+  <span class="text">
+    <strong>Aurora Admin</strong>
+    <small>Envie mods e configurações, depois publique o modpack.json da release.</small>
+  </span>
+  <span class="go">Abrir painel</span>
+</a>
+
+<div class="shortcuts">
   {#if user.profilePermissions.length > 0 || user.isAdmin}
-    <a class="quick-card" href="/dashboard/files-updater">
+    <a href="/dashboard/files-updater">
       <i class="fa-solid fa-folder-open"></i>
-      <h3>Arquivos</h3>
-      <p>Confira os arquivos publicados por perfil do jogo.</p>
-      <span class="go">Ver arquivos <i class="fa-solid fa-arrow-right"></i></span>
+      <span><strong>Arquivos</strong><small>Confira o que está publicado por perfil.</small></span>
     </a>
   {/if}
 
   {#if user.isAdmin}
-    <a class="quick-card" href="/dashboard/profiles">
+    <a href="/dashboard/profiles">
       <i class="fa-solid fa-window-restore"></i>
-      <h3>Perfis</h3>
-      <p>Configure os perfis usados pelo launcher.</p>
-      <span class="go">Gerenciar <i class="fa-solid fa-arrow-right"></i></span>
+      <span><strong>Perfis</strong><small>Configure os perfis usados pelo launcher.</small></span>
     </a>
 
-    <a class="quick-card" href="/dashboard/emlat-settings">
+    <a href="/dashboard/emlat-settings">
       <i class="fa-solid fa-users-gear"></i>
-      <h3>Equipe</h3>
-      <p>Usuários, PIN e permissões de acesso.</p>
-      <span class="go">Gerenciar <i class="fa-solid fa-arrow-right"></i></span>
+      <span><strong>Equipe</strong><small>Usuários, PIN e permissões de acesso.</small></span>
     </a>
   {/if}
 
-  <a class="quick-card" href="/dashboard/account">
+  <a href="/dashboard/account">
     <i class="fa-solid fa-circle-user"></i>
-    <h3>Minha conta</h3>
-    <p>Trocar usuário, senha, PIN ou tema do painel.</p>
-    <span class="go">Abrir conta <i class="fa-solid fa-arrow-right"></i></span>
+    <span><strong>Minha conta</strong><small>Trocar usuário, senha, PIN ou tema.</small></span>
   </a>
 </div>
 
-<div class="info-row">
-  <div class="info-card">
-    <p class="label">{$l.dashboard.time}</p>
-    <p class="time">{displayTime}</p>
-    <p class="zone">{data.timeInfo.zone}</p>
-  </div>
-  <div class="info-card">
-    <p class="label">Armazenamento do modpack</p>
-    <p class="value"><i class="fa-brands fa-github"></i> GitHub Releases</p>
-    <p class="zone">O launcher baixa o modpack direto da release <code>modpack</code>.</p>
-  </div>
-</div>
-
 <style lang="scss">
-  header.hero {
-    align-items: center;
-    background:
-      radial-gradient(circle at 12% 15%, rgba(102, 210, 234, 0.2), transparent 45%),
-      linear-gradient(135deg, #06041c 0%, #151141 55%, #0d0a2e 100%);
-    border: 1px solid rgba(127, 119, 221, 0.32);
-    border-radius: 18px;
-    display: flex;
-    gap: 22px;
-    margin-bottom: 25px;
-    padding: 28px 32px;
+  header.page-head {
+    margin-bottom: 30px;
 
-    img {
-      border-radius: 12px;
-      flex: 0 0 auto;
-      height: 64px;
-      width: 64px;
-    }
-
-    p {
-      margin: 4px 0;
-      max-width: 760px;
-    }
-
-    p.eyebrow {
-      color: #66d2ea;
+    p.kicker {
+      color: var(--glacier);
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 8px;
     }
 
     h2 {
-      color: #f3f0ff;
-      font-size: 26px;
-      margin: 4px 0 2px;
+      margin-bottom: 10px;
     }
 
-    p:last-child {
+    p.intro {
       color: var(--text-secondary);
-      font-size: 14px;
-    }
-  }
-
-  div.quick-grid {
-    display: grid;
-    gap: 18px;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-
-  a.quick-card {
-    background: var(--surface-white);
-    border: 1px solid var(--border-subtle);
-    border-bottom: none;
-    border-radius: 14px;
-    color: var(--text-primary);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 175px;
-    padding: 22px;
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s,
-      transform 0.2s;
-
-    &:hover {
-      border-color: rgba(127, 119, 221, 0.5);
-      box-shadow: 0 8px 24px rgba(127, 119, 221, 0.22);
-      transform: translateY(-2px);
-    }
-
-    &.featured {
-      background: linear-gradient(140deg, rgba(127, 119, 221, 0.24), rgba(13, 10, 46, 0.82));
-      border-color: rgba(127, 119, 221, 0.45);
-    }
-
-    > i.fa-solid {
-      color: #8a80de;
-      font-size: 24px;
-    }
-
-    &.featured > i.fa-solid {
-      color: #66d2ea;
-    }
-
-    h3 {
-      color: var(--text-primary);
-      font-size: 17px;
       margin: 0;
-    }
-
-    p {
-      color: var(--text-secondary);
-      flex: 1;
-      font-size: 13px;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    code {
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 4px;
-      color: #66d2ea;
-      padding: 1px 4px;
-    }
-
-    span.go {
-      color: #a6a0d6;
-      font-size: 12px;
-      font-weight: 600;
+      max-width: 62ch;
     }
   }
 
-  div.info-row {
+  div.status-strip {
+    border-bottom: 1px solid var(--hairline);
+    border-top: 1px solid var(--hairline);
     display: flex;
     flex-wrap: wrap;
-    gap: 18px;
-    margin-top: 25px;
-  }
+    gap: 12px 40px;
+    padding: 18px 0;
 
-  div.info-card {
-    background: var(--surface-white);
-    border: 1px solid var(--border-subtle);
-    border-radius: 14px;
-    flex: 1 1 240px;
-    padding: 20px 22px;
-
-    p {
-      margin: 0;
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 170px;
     }
 
-    p.label {
+    span.label {
       color: var(--text-muted);
-      font-size: 12px;
-      margin: 0;
+      font-size: 11px;
     }
 
-    p.time {
-      font-size: 26px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    p.value {
+    span.value {
       align-items: center;
       display: flex;
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
       gap: 8px;
 
       i {
-        color: #66d2ea;
+        color: var(--glacier);
       }
     }
 
-    p.zone {
+    small {
       color: var(--text-muted);
-      font-size: 12px;
-      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 400;
     }
 
-    code {
-      color: #a6a0d6;
+    span.time {
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  @media (max-width: 720px) {
-    header.hero {
-      align-items: flex-start;
+  a.main-action {
+    align-items: center;
+    background: linear-gradient(100deg, rgba(127, 119, 221, 0.22), rgba(13, 10, 46, 0.5));
+    border: 1px solid rgba(127, 119, 221, 0.4);
+    border-left: 3px solid var(--aurora);
+    border-radius: 12px;
+    color: var(--starlight);
+    display: flex;
+    gap: 18px;
+    margin-top: 32px;
+    padding: 22px 24px;
+    text-decoration: none;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+
+    &:hover {
+      background: linear-gradient(100deg, rgba(127, 119, 221, 0.32), rgba(13, 10, 46, 0.6));
+      border-color: rgba(168, 155, 255, 0.6);
+      border-left-color: var(--glacier);
+    }
+
+    > i {
+      color: var(--glacier);
+      font-size: 22px;
+    }
+
+    span.text {
+      display: flex;
+      flex: 1;
       flex-direction: column;
-      padding: 22px;
+      gap: 2px;
+
+      strong {
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      small {
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+    }
+
+    span.go {
+      color: var(--glacier);
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+
+  div.shortcuts {
+    display: grid;
+    gap: 0 32px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    margin-top: 24px;
+
+    a {
+      align-items: center;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--text-primary);
+      display: flex;
+      gap: 14px;
+      padding: 16px 4px;
+      text-decoration: none;
+
+      &:hover {
+        background: var(--field);
+      }
+
+      i {
+        color: var(--aurora-bright);
+        font-size: 16px;
+        width: 20px;
+      }
+
+      span {
+        display: flex;
+        flex-direction: column;
+      }
+
+      strong {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      small {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+    }
+  }
+
+  @media (max-width: 700px) {
+    a.main-action {
+      align-items: flex-start;
+      flex-wrap: wrap;
+
+      span.go {
+        margin-left: 40px;
+      }
     }
   }
 </style>

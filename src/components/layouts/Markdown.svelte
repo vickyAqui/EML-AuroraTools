@@ -123,7 +123,7 @@
       padding: 2px 4px;
       border-radius: 4px;
       font-size: 90%;
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-mono);
       line-height: 1.7;
 
       * {
@@ -364,7 +364,7 @@
       .code-switch-button {
         padding: 8px 16px;
         font-size: 13px;
-        font-family: 'Poppins', sans-serif;
+        font-family: var(--font-ui);
         font-weight: 600;
         color: var(--text-secondary);
         background: var(--transparent-color);

@@ -379,7 +379,7 @@
       width: 100%;
       position: relative;
       text-align: left;
-      font-family: 'Poppins';
+      font-family: var(--font-ui);
       background: none;
       line-height: 15px;
 

@@ -79,7 +79,7 @@
     text-overflow: ellipsis;
     max-width: 230px;
     vertical-align: bottom;
-    font-family: 'Poppins';
+    font-family: var(--font-ui);
     background: none;
     line-height: 15px;
 

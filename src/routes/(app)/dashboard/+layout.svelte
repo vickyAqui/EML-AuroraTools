@@ -43,30 +43,37 @@
   div.container {
     display: flex;
     flex-direction: row;
-    min-height: calc(100vh - 107px);
-    flex: 1;
+    min-height: 100vh;
   }
 
   div.nav {
-    width: 260px;
-    min-width: 260px;
-    transition: all 0.3s;
-    z-index: 10;
+    flex: 0 0 248px;
+    transition: flex-basis 0.24s ease;
+    width: 248px;
 
     &.closed {
-      width: 106px;
-      min-width: 106px;
+      flex-basis: 76px;
+      width: 76px;
     }
   }
 
   div.content {
-    padding: 30px 100px;
     flex: 1;
+    margin: 0 auto;
+    max-width: 1360px;
+    min-width: 0;
+    padding: 46px 52px 24px;
     position: relative;
-    width: calc(100vw - 460px);
+    width: 100%;
 
     &.full-width {
-      width: calc(100vw - 306px);
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    div.content {
+      padding: 32px 24px 20px;
     }
   }
 </style>

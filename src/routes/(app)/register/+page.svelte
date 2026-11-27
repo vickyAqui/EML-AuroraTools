@@ -112,7 +112,7 @@
 
   <img class="brand" src="/images/aurora-icon.png" alt="Aurora Studios" />
   <h2>{$l.auth.register}</h2>
-  <p>Aurora Studios · Painel da equipe</p>
+  <p>Painel da equipe Aurora Studios</p>
 
   <label for="username">{$l.common.username}</label>
   <input type="text" id="username" name="username" bind:value={username} />

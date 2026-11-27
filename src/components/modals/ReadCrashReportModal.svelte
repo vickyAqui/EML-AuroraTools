@@ -250,7 +250,7 @@
   }
 
   pre {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.9em;
     line-height: 1.4em;
   }

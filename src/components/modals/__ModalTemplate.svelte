@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { scale } from 'svelte/transition'
+  import { fade } from 'svelte/transition'
 
   interface Props {
     size?: 's' | 'ms' | 'm' | 'ml' | 'l'
@@ -17,11 +17,11 @@
   }}
 />
 
-<div class="modal-background" transition:scale={{ start: 1.5 }}>
-  <div class={'modal size-' + size} style="transform: translateX({translateX})">
-    <section class="close">
-      <button class="close" onclick={() => (show = false)}>Close&nbsp;&nbsp;<i class="fa-solid fa-times"></i></button>
-    </section>
+<div class="modal-background" transition:fade={{ duration: 140 }}>
+  <div class={'modal size-' + size} style="transform: translateX({translateX})" role="dialog" aria-modal="true">
+    <button class="close" onclick={() => (show = false)} aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
     {@render children?.()}
   </div>
 </div>
@@ -30,76 +30,62 @@
   @use '../../../static/scss/modals.scss';
 
   div.modal-background {
-    position: fixed;
-    display: flex;
-    vertical-align: middle;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    align-items: center;
+    backdrop-filter: blur(8px);
     background: var(--overlay-modal);
-    transition:
-      opacity 0.3s,
-      transform 0.3s;
+    display: flex;
+    inset: 0;
+    justify-content: center;
     overflow: hidden;
+    padding: 24px;
+    position: fixed;
     z-index: 2000;
   }
 
   div.modal {
-    vertical-align: middle;
-    transition:
-      opacity 0.3s,
-      transform 0.3s;
-
+    backdrop-filter: blur(18px) saturate(140%);
     background-color: var(--surface-white);
-    padding: 50px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-
-    box-shadow: 0 5px 50px var(--shadow-modal);
-    position: relative;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 24px 64px var(--shadow-modal);
     margin: auto;
+    max-height: calc(100vh - 48px);
+    max-width: 100%;
+    overflow-y: auto;
+    padding: 36px 40px;
+    position: relative;
 
-    &.size-s {
-      width: 400px;
-    }
-
-    &.size-ms {
-      width: 750px;
-    }
-
-    &.size-m {
-      width: 750px;
-      margin-top: 45px;
-      margin-bottom: 30px;
-    }
-
-    &.size-ml {
-      width: 900px;
-      margin-top: 45px;
-      margin-bottom: 30px;
-    }
-
+    &.size-s { width: min(400px, 100%); }
+    &.size-ms,
+    &.size-m { width: min(750px, 100%); }
+    &.size-ml { width: min(900px, 100%); }
     &.size-l {
-      width: calc(100% - 60px);
-      height: calc(100% - 177px);
-      margin: 45px 30px 30px 30px;
+      height: calc(100vh - 48px);
+      width: min(1400px, 100%);
     }
   }
 
-  section.close {
+  button.close {
+    background: var(--field);
+    border-color: var(--hairline);
+    color: var(--text-muted);
+    min-height: 32px;
+    padding: 6px 10px;
     position: absolute;
-    top: -35px;
-    left: 0;
-    text-align: right;
-    width: 100%;
+    right: 16px;
+    top: 16px;
+    width: 32px;
 
-    button {
-      display: inline-block;
-      padding: 10px;
-      color: var(--text-on-accent);
-      background: none;
-      font-weight: 600;
+    &:hover {
+      background: var(--surface-danger-soft);
+      border-color: rgba(255, 122, 158, 0.4);
+      color: var(--rose);
+    }
+  }
+
+  @media (max-width: 700px) {
+    div.modal {
+      padding: 30px 22px;
     }
   }
 </style>

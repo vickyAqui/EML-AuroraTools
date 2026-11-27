@@ -41,357 +41,291 @@
 <svelte:body onclick={() => (accountDropdownOpen = false)} />
 
 <nav class:closed={!leftPanelOpen}>
-  <button class="toggle-left-panel" onclick={() => (leftPanelOpen = !leftPanelOpen)} aria-label="Toggle left panel">
-    {#if leftPanelOpen}
-      <i class="fa-solid fa-chevron-left"></i>
-    {:else}
-      <i class="fa-solid fa-chevron-right"></i>
+  <div class="brand">
+    <img src="/images/aurora-icon.png" alt="" />
+    <span>Aurora Admin</span>
+  </div>
+
+  <div class="links">
+    <a href="/dashboard" class:active={page.url.pathname == '/dashboard'} aria-label={$l.common.home}>
+      <i class="fa-solid fa-house"></i><span>{$l.common.home}</span>
+    </a>
+
+    {#if user.isAdmin}
+      <a
+        href="/dashboard/emlat-settings"
+        class:active={page.url.pathname == '/dashboard/emlat-settings'}
+        aria-label={$l.leftPanel.settings}
+      >
+        <i class="fa-solid fa-users-gear"></i><span>{$l.leftPanel.settings}</span>
+      </a>
+      <a
+        href="/dashboard/profiles"
+        class:active={page.url.pathname == '/dashboard/profiles'}
+        aria-label={$l.leftPanel.profiles}
+      >
+        <i class="fa-solid fa-window-restore"></i><span>{$l.leftPanel.profiles}</span>
+      </a>
     {/if}
+
+    <div class="divider"></div>
+
+    {#if user.p_filesUpdater > 0 || user.isAdmin}
+      <a href="/dashboard/aurora" class:active={page.url.pathname == '/dashboard/aurora'} aria-label="Aurora Admin">
+        <i class="fa-solid fa-star"></i><span>Aurora Admin</span>
+      </a>
+    {/if}
+
+    {#if user.profilePermissions.length > 0 || user.isAdmin}
+      <a
+        href="/dashboard/files-updater"
+        class:active={page.url.pathname == '/dashboard/files-updater'}
+        aria-label="Arquivos"
+      >
+        <i class="fa-solid fa-folder-open"></i><span>Arquivos</span>
+      </a>
+    {/if}
+  </div>
+
+  <button class="collapse" onclick={() => (leftPanelOpen = !leftPanelOpen)} aria-label="Recolher ou expandir o menu">
+    <i class="fa-solid" class:fa-chevron-left={leftPanelOpen} class:fa-chevron-right={!leftPanelOpen}></i>
   </button>
 
-  <div class="toggle-left-panel"></div>
+  <div class="account-area">
+    {#if accountDropdownOpen}
+      <div class="account-dropdown" transition:slide={{ duration: 180 }}>
+        <a href="/dashboard/account" class:active={page.url.pathname == '/dashboard/account'}>
+          <i class="fa-solid fa-user-gear"></i><span>{$l.leftPanel.settings}</span>
+        </a>
+        <form method="POST" action="/dashboard?/logout" use:enhance={enhanceForm}>
+          <button type="submit" class="logout">
+            <i class="fa-solid fa-right-from-bracket"></i><span>{$l.leftPanel.logout}</span>
+          </button>
+        </form>
+      </div>
+    {/if}
 
-  <div class="hoverable"></div>
-
-  <h1 class:collapsed={!leftPanelOpen}>
-    <img src="/images/aurora-icon.png" alt="" />
-    {#if leftPanelOpen}<span>Aurora Admin</span>{/if}
-  </h1>
-
-  <a href="/dashboard" class:active={page.url.pathname == '/dashboard'}><i class="fa-solid fa-house"></i>{$l.common.home}</a>
-  {#if user.isAdmin}
-    <a href="/dashboard/emlat-settings" class:active={page.url.pathname == '/dashboard/emlat-settings'}>
-      <i class="fa-solid fa-gear"></i>{$l.leftPanel.settings}
-    </a>
-    <a href="/dashboard/profiles" class:active={page.url.pathname == '/dashboard/profiles'}>
-      <i class="fa-solid fa-window-restore"></i>{$l.leftPanel.profiles}
-    </a>
-  {/if}
-
-  {#if leftPanelOpen}
-    <h4>{$l.leftPanel.features}</h4>
-  {:else}
-    <div class="h4"><hr style="border-color: var(--text-secondary); border-top: 0; position: relative; top: 5px;" /></div>
-  {/if}
-
-  {#if user.p_filesUpdater > 0 || user.isAdmin}
-    <a href="/dashboard/aurora" class:active={page.url.pathname == '/dashboard/aurora'}>
-      <i class="fa-solid fa-star"></i>Aurora Admin
-    </a>
-  {/if}
-
-  {#if user.profilePermissions.length > 0 || user.isAdmin}
-    <a href="/dashboard/files-updater" class:active={page.url.pathname == '/dashboard/files-updater'}>
-      <i class="fa-solid fa-folder-open"></i>Arquivos
-    </a>
-  {/if}
-
-  {#if leftPanelOpen}
-    <button class="account" onclick={accountClick}>
-      <i class="fa-solid fa-circle-user"></i>{user.username}<i class="fa-solid fa-caret-up"></i>
-    </button>
-  {:else}
-    <!-- svelte-ignore a11y_consider_explicit_label -->
-    <button class="account closed" onclick={accountClick}>
+    <button class="account" onclick={accountClick} aria-label="Abrir menu da conta">
       <i class="fa-solid fa-circle-user"></i>
+      <span class="username">{user.username}</span>
+      <i class="fa-solid fa-chevron-up"></i>
     </button>
-  {/if}
-
-  {#if accountDropdownOpen}
-    <div class="account-dropdown" id="account-dropdown" transition:slide={{ duration: 200 }}>
-      <a href="/dashboard/account" class="account-settings" class:active={page.url.pathname == '/dashboard/account'}>
-        <i class="fa-solid fa-gear"></i>{$l.leftPanel.settings}
-      </a>
-      <form method="POST" action="/dashboard?/logout" use:enhance={enhanceForm}>
-        <button type="submit" class="account-logout"><i class="fa-solid fa-right-from-bracket"></i>{$l.leftPanel.logout}</button>
-      </form>
-    </div>
-  {/if}
+  </div>
 </nav>
 
 <style lang="scss">
   nav {
+    backdrop-filter: blur(18px) saturate(140%);
     background: var(--surface-white);
-    border-right: 1px solid var(--border-subtle);
-    padding: 30px;
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 200px;
-    height: 100%;
-    transition: all 0.3s;
-
-    &.closed {
-      width: 46px;
-
-      h1 {
-        line-height: 1;
-        max-height: 35px;
-        margin-bottom: 35px;
-        justify-content: flex-start;
-        gap: 0;
-      }
-
-      a.account {
-        width: 16px;
-
-        i.fa-caret-up {
-          display: none;
-        }
-
-        &:hover {
-          color: var(--accent-hover-color);
-          background: var(--surface-control-hover);
-        }
-      }
-    }
-
-    div.toggle-left-panel {
-      width: 39px;
-      height: 43px;
-      background: var(--surface-white);
-      position: absolute;
-      right: 0;
-    }
-
-    div.hoverable {
-      height: 100%;
-      width: 39px;
-      position: absolute;
-      top: 0;
-      right: -39px;
-      z-index: -1;
-    }
-
-    button.toggle-left-panel {
-      width: 39px;
-      border: 1px solid var(--border-subtle);
-      border-left: none;
-      border-radius: 0 10px 10px 0;
-      background: var(--surface-white);
-      position: absolute;
-      transition:
-        right 0.3s,
-        opacity 0.3s;
-      right: 0;
-    }
-
-    &:hover button.toggle-left-panel,
-    div.hoverable:hover button.toggle-left-panel,
-    button.toggle-left-panel:hover {
-      right: -39px;
-    }
-  }
-
-  h1 {
-    align-items: center;
-    background: var(--surface-white);
-    color: var(--text-primary);
+    border-right: 1px solid var(--hairline);
     display: flex;
-    font-size: 16px;
-    gap: 10px;
-    margin: 5px 0 40px 0;
-    max-height: 42px;
-    overflow: hidden;
-    position: relative;
-    transition: all 0.3s;
-    white-space: nowrap;
-    z-index: 100;
-
-    img {
-      border-radius: 6px;
-      flex: 0 0 auto;
-      height: 28px;
-      width: 28px;
-    }
-
-    span {
-      color: var(--text-primary);
-      font-weight: 600;
-      letter-spacing: 0.02em;
-    }
-  }
-
-  h4 {
-    color: var(--text-secondary);
-    margin-top: 30px;
-    font-size: 14px;
-  }
-
-  div.h4 {
-    height: 21px;
-    color: var(--text-secondary);
-    margin-top: 30px;
-    margin-bottom: 18.6px;
-    font-size: 14px;
-  }
-
-  a {
-    display: block;
-    margin-top: 10px;
-    border-bottom: none;
-    color: var(--text-primary);
-    border-radius: 5px;
-    padding: 10px 15px !important;
-    font-size: 14px;
-    position: relative;
-    overflow: hidden;
-    white-space: nowrap;
-
-    &:hover,
-    &.active:hover {
-      color: var(--accent-hover-color);
-      background: var(--surface-control-hover);
-    }
-
-    &.active {
-      background: var(--accent-soft-background);
-      box-shadow: inset 3px 0 0 var(--accent-color);
-      color: var(--text-primary);
-    }
-
-    i.fa-solid {
-      display: inline-block;
-      margin-right: 15px;
-      height: 16px;
-      width: 16px;
-    }
-
-    i.fa-solid.fa-caret-up {
-      padding: 14px 15px 13px 15px;
-      margin-right: 0;
-      position: absolute;
-      right: 0;
-      top: 0;
-      border-radius: 5px;
-      transition: all 0.2s ease;
-      width: auto;
-      height: 14px;
-    }
-
-    &.account:hover {
-      color: var(--text-primary);
-
-      i.fa-caret-up {
-        color: var(--accent-hover-color);
-        background: var(--surface-control-hover);
-      }
-    }
-  }
-
-  button.account {
-    display: block;
-    margin-top: 10px;
-    border-bottom: none;
-    color: var(--text-primary);
-    background: var(--transparent-color);
-    border-radius: 5px;
-    padding: 10px 15px;
-    font-size: 14px;
-    overflow: hidden;
-    white-space: nowrap;
-    position: absolute;
-    bottom: 90px;
-    width: 200px;
-    text-align: left;
-    height: 41px;
+    flex-direction: column;
+    height: 100%;
+    left: 0;
+    padding: 24px 14px 18px;
+    position: fixed;
+    top: 0;
+    transition: width 0.24s ease;
+    width: 248px;
+    z-index: 10;
 
     &.closed {
-      width: 46px;
-      padding: 10px 15px 10px 15px;
+      width: 76px;
 
-      i.fa-caret-up {
+      .brand span,
+      .links a span,
+      .account .username,
+      .account > i.fa-chevron-up {
         display: none;
       }
 
+      .brand img,
+      .links a,
+      .account {
+        justify-content: center;
+      }
+
+      .links a i,
+      .account i {
+        margin-right: 0;
+      }
+
+      .collapse {
+        align-self: center;
+      }
+    }
+  }
+
+  div.brand {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    padding: 0 8px;
+
+    img {
+      border-radius: 8px;
+      flex: 0 0 auto;
+      height: 32px;
+      width: 32px;
+    }
+
+    span {
+      color: var(--starlight);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+  }
+
+  div.links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    a {
+      align-items: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      color: var(--text-secondary);
+      display: flex;
+      font-size: 13px;
+      font-weight: 500;
+      gap: 12px;
+      min-height: 40px;
+      padding: 9px 12px;
+      text-decoration: none;
+      white-space: nowrap;
+
+      i {
+        color: var(--text-muted);
+        font-size: 15px;
+        width: 18px;
+      }
+
       &:hover {
-        color: var(--accent-hover-color);
-        background: var(--surface-control-hover);
+        background: var(--field-hover);
+        color: var(--starlight);
+      }
+
+      &.active {
+        background: var(--accent-soft-background);
+        border-color: rgba(127, 119, 221, 0.3);
+        box-shadow: inset 2px 0 0 var(--aurora);
+        color: var(--starlight);
+
+        i {
+          color: var(--glacier);
+        }
       }
     }
+  }
 
-    i.fa-solid.fa-caret-up {
-      padding: 14px 15px 13px 15px;
-      margin-right: 0;
-      position: absolute;
-      right: 0;
-      top: 0;
-      border-radius: 5px !important;
-      transition: all 0.2s ease;
-      width: auto;
-      height: 14px;
+  div.divider {
+    background: var(--hairline);
+    height: 1px;
+    margin: 16px 10px 12px;
+  }
+
+  button.collapse {
+    align-self: flex-end;
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+    margin: 14px 6px 0;
+    min-height: 30px;
+    padding: 6px 10px;
+
+    &:hover {
+      background: var(--field-hover);
+      color: var(--starlight);
+    }
+  }
+
+  div.account-area {
+    margin-top: auto;
+    position: relative;
+  }
+
+  button.account {
+    background: var(--field);
+    border-color: var(--hairline);
+    color: var(--text-primary);
+    justify-content: flex-start;
+    width: 100%;
+
+    i.fa-circle-user {
+      color: var(--glacier);
+      font-size: 16px;
+      margin-right: 10px;
     }
 
-    &.account:hover {
-      color: var(--text-primary);
-
-      i.fa-caret-up {
-        color: var(--accent-hover-color);
-        background: var(--surface-control-hover);
-      }
+    span.username {
+      flex: 1;
+      overflow: hidden;
+      text-align: left;
+      text-overflow: ellipsis;
     }
 
-    &.active {
-      background: var(--accent-soft-background);
-      box-shadow: inset 3px 0 0 var(--accent-color);
-      color: var(--text-primary);
-    }
-
-    i.fa-solid {
-      display: inline-block;
-      margin-right: 15px;
-      height: 16px;
-      width: 16px;
+    > i.fa-chevron-up {
+      color: var(--text-muted);
+      font-size: 10px;
     }
   }
 
   div.account-dropdown {
-    overflow-y: hidden;
-    border-radius: 5px;
-    transition:
-      opacity 0.2s,
-      height 0.2s ease,
-      display 0s;
-    background: var(--surface-white);
-    padding: 10px;
-    border: 1px solid var(--border-subtle);
-    z-index: 100;
+    backdrop-filter: blur(18px);
+    background: var(--surface-medium);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-control);
+    bottom: calc(100% + 8px);
+    box-shadow: 0 12px 32px var(--shadow-raised-surface);
+    left: 0;
+    overflow: hidden;
+    padding: 6px;
     position: absolute;
-    width: 178px;
-    bottom: 142px;
-    box-shadow: 0 0 20px var(--shadow-raised-surface);
+    width: 100%;
+    z-index: 20;
 
-    > a:nth-of-type(1) {
-      margin-top: 0;
-    }
-
-    button.account-logout {
-      display: block;
-      margin-top: 10px;
-      border-bottom: none;
+    a,
+    button.logout {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      border-radius: 7px;
       color: var(--text-primary);
-      background: var(--transparent-color);
-      border-radius: 5px;
-      padding: 10px 15px;
-      font-size: 14px;
-      overflow: hidden;
-      white-space: nowrap;
-      position: relative;
-      width: 178px;
+      display: flex;
+      font-size: 13px;
+      gap: 10px;
+      min-height: 36px;
+      padding: 8px 10px;
       text-align: left;
-      height: 41px;
-      color: var(--status-error-color);
+      text-decoration: none;
+      width: 100%;
 
-      &:hover {
-        background: var(--surface-danger-soft);
-      }
-
-      i.fa-solid {
-        display: inline-block;
-        margin-right: 15px;
-        height: 16px;
+      i {
+        color: var(--text-muted);
         width: 16px;
       }
+
+      &:hover,
+      &.active {
+        background: var(--field-hover);
+      }
+    }
+
+    button.logout {
+      color: var(--rose);
+
+      i {
+        color: var(--rose);
+      }
+    }
+
+    form {
+      margin: 0;
     }
   }
 </style>
