@@ -72,8 +72,8 @@
 
   /**
    * O Soundtrackplayer toca direto da URL, sem resource pack nem relançar o jogo.
-   * Usamos o `browser_download_url` do asset (ele muda quando o som é reenviado),
-   * o que evita o cache do cliente devolver áudio antigo.
+   * O cliente baixa o `.ogg` da URL a cada execução, então reenviar com o mesmo ID
+   * atualiza o áudio sem depender do cache de assets do Minecraft.
    */
   function soundUrl(id: string): string {
     const assetName = soundAssetName(id)
