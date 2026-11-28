@@ -38,6 +38,12 @@ O menu **Aurora Admin** e todas as rotas `/api/aurora/*` exigem login e a permis
 continuam intactas. Usuários com permissão só por perfil de jogo não ganham acesso ao
 painel Aurora — use a flag `Files Updater` da conta.
 
+### Launcher
+
+O perfil `aurora-studios` em `/api/files-updater/aurora-studios` devolve diretamente o
+`modpack.json` da release `modpack` no GitHub. Não é preciso criar perfil nem subir arquivos no
+Files Updater nativo: o launcher lê a mesma lista de arquivos que usaria no fallback.
+
 ### Sons
 
 A seção **Sons do Aurora** recebe um ID e um `.ogg`, grava o arquivo em

@@ -6,11 +6,37 @@ import { getDomain } from '$lib/utils/utils'
 import { getBearerToken } from '$lib/server/request'
 import { ProfileVisibility } from '@prisma/client'
 import { verifyScopedToken } from '$lib/server/jwt'
+import { getGithubSettings } from '$lib/server/github-storage'
+
+/**
+ * Perfil principal do launcher: o manifesto sai da release `modpack` no GitHub, não do disco
+ * efêmero do painel. Assim o `eml-lib` lê a mesma lista de arquivos que o fallback do launcher.
+ */
+const LAUNCHER_PROFILE_SLUG = 'aurora-studios'
 
 export const GET: RequestHandler = async (event) => {
   const domain = getDomain(event)
   const slug = event.params.slug
   const token = getBearerToken(event.request)
+
+  if (slug === LAUNCHER_PROFILE_SLUG) {
+    try {
+      const { baseUrl } = getGithubSettings()
+      const response = await fetch(`${baseUrl}/modpack.json`, {
+        headers: { 'user-agent': 'aurora-admin' }
+      })
+      if (!response.ok) {
+        return json({ success: false, message: 'Manifesto do modpack indisponível.' }, { status: 502 })
+      }
+      const manifest = await response.json()
+      return json(
+        { success: true, files: manifest?.files ?? [] },
+        { headers: { 'cache-control': 'public, max-age=60' } }
+      )
+    } catch (err) {
+      return json({ success: false, message: 'Não foi possível ler o manifesto do modpack.' }, { status: 502 })
+    }
+  }
 
   let profile
   try {
