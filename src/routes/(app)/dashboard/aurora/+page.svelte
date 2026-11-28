@@ -41,8 +41,6 @@
   let busy = $state(false)
   let refreshing = $state(false)
   let search = $state('')
-  // Muda a cada cópia para forçar o cliente a reiniciar o áudio, não continuar uma execução antiga.
-  let liveNonce = $state(Date.now())
 
   const visibleAssets = $derived.by(() => {
     const term = search.trim().toLowerCase()
@@ -72,30 +70,16 @@
       .replace(/^_|_$/g, '')
   }
 
-  /**
-   * O Soundtrackplayer toca direto da URL, sem resource pack nem relançar o jogo.
-   * O cliente baixa o `.ogg` da URL a cada execução, então reenviar com o mesmo ID
-   * atualiza o áudio sem depender do cache de assets do Minecraft.
-   */
-  function soundUrl(id: string): string {
-    const assetName = soundAssetName(id)
-    return assets.find((asset) => asset.assetName === assetName)?.url ?? `${data.baseUrl}/${assetName}`
-  }
+  /** URL do resource pack gerado a cada upload. O plugin usa essa URL no /aurorasounds sync. */
+  const packAsset = $derived(assets.find((asset) => asset.assetName === 'aurora_mortis_pack.zip'))
 
-  /**
-   * O sufixo `?t=` cria uma URL nova por execução. Sem ele, o plugin continua a
-   * execução anterior do mesmo som e o cliente pode ignorar o play quando o
-   * tempo decorrido já passou da duração conhecida do áudio.
-   */
+  /** Toca em tempo real para todos; o som já está no client via resource pack. */
   function liveCommand(id: string): string {
-    const url = soundUrl(id)
-    const separator = url.includes('?') ? '&' : '?'
-    return `/soundtrackplugin play @a ${id} url ${url}${separator}t=${liveNonce}`
+    return `/aurorasounds play ${id}`
   }
 
-  async function copyFreshLiveCommand(id: string): Promise<void> {
-    liveNonce = Date.now()
-    await copyCommand(liveCommand(id))
+  function syncCommand(): string {
+    return '/aurorasounds sync'
   }
 
   $effect(() => {
@@ -128,6 +112,23 @@
     return Array.from(new Uint8Array(digest))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('')
+  }
+
+  async function regeneratePack(): Promise<void> {
+    busy = true
+    error = ''
+    success = ''
+    try {
+      const response = await fetch('/api/aurora/sounds/pack', { method: 'POST' })
+      const body = await response.json()
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao gerar o resource pack.')
+      await refresh(false)
+      success = 'Resource pack regenerado. Rode /aurorasounds sync no servidor.'
+    } catch (err) {
+      error = messageFrom(err)
+    } finally {
+      busy = false
+    }
   }
 
   async function refresh(announce = true): Promise<void> {
@@ -254,7 +255,7 @@
       soundId = ''
       soundFile = null
       if (soundInput) soundInput.value = ''
-      success = `Som ${id} enviado. Use “Copiar comando” para tocar agora; publique o modpack.json só para quem entrar depois usar /playsound.`
+      success = `Som ${id} enviado e resource pack atualizado. Rode /aurorasounds sync no servidor, depois /aurorasounds play ${id}.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
@@ -276,7 +277,7 @@
       if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o som.')
 
       sounds = body.sounds as SoundMap
-      success = `Som ${id} removido. Publique o modpack.json para atualizar o jogo.`
+      success = `Som ${id} removido e resource pack atualizado. Rode /aurorasounds sync no servidor.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
@@ -453,10 +454,26 @@
         <h3>Sons do Aurora <span class="count">{soundIds.length}</span></h3>
       </div>
       <p>
-        Envie um <code>.ogg</code> com um ID simples. O painel grava o arquivo em
-        <code>kubejs/assets/aurora_vicky/sounds/&lt;id&gt;.ogg</code> e mantém o
-        <code>sounds.json</code> do namespace <code>aurora_vicky</code>.
+        Envie um <code>.ogg</code> com um ID simples. O painel publica o arquivo, gera o resource pack
+        <code>aurora_mortis_pack.zip</code> e mantém o <code>sounds.json</code> com os eventos
+        <code>aurora_mortis:&lt;id&gt;</code>. No servidor, use <code>/aurorasounds sync</code> para baixar o
+        pack, salvar uma cópia na host e enviá-lo a todos. Depois <code>/aurorasounds play &lt;id&gt;</code>
+        toca em tempo real, sem relançar o modpack.
       </p>
+
+      {#if packAsset}
+        <p class="hint">
+          Resource pack: <code>{packAsset.url}</code> · SHA-1 <code>{packAsset.sha1.slice(0, 12)}</code>
+        </p>
+        <p>
+          <button class="secondary" onclick={() => copyCommand(syncCommand())}>
+            <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /aurorasounds sync
+          </button>
+          <button class="secondary" onclick={regeneratePack} disabled={busy || refreshing}>
+            <i class="fa-solid fa-rotate"></i>&nbsp;&nbsp;Regenerar resource pack
+          </button>
+        </p>
+      {/if}
 
       {#if soundsError}
         <p class="feedback error" role="alert">{soundsError}</p>
@@ -467,18 +484,18 @@
           {#each soundIds as id (id)}
             <li>
               <div class="sound-command">
-                <strong>Tocar agora (sem relançar)</strong>
+                <strong>Tocar agora</strong>
                 <code>{liveCommand(id)}</code>
                 <small>
-                  Copiar gera uma URL nova e reinicia o som. Para tocar pelo resource pack:
-                  <code>/playsound aurora_vicky:{id} @a</code> (só após abrir pelo launcher).
+                  No cliente o evento fica disponível como <code>/playsound aurora_mortis:{id} @a</code>
+                  assim que o resource pack for aplicado.
                 </small>
               </div>
               <div class="sound-actions">
-                <button class="secondary" onclick={() => copyFreshLiveCommand(id)}>
+                <button class="secondary" onclick={() => copyCommand(liveCommand(id))}>
                   <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar comando
                 </button>
-                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_vicky:${id} @a`)}>
+                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_mortis:${id} @a`)}>
                   <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /playsound
                 </button>
                 <button

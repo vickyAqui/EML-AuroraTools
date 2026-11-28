@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types'
 import { requireAuroraUser } from '$lib/server/aurora'
+import { publishResourcePack } from '$lib/server/aurora-resource-pack'
 import {
   MAX_SOUND_BYTES,
   SOUND_FILES_PATH,
@@ -91,7 +92,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       metadata(`${id}.ogg`, SOUND_FILES_PATH, sha1)
     )
 
-    const jsonBytes = Buffer.from(soundsToJson(withSound(sounds, id)), 'utf8')
+    const updated = withSound(sounds, id)
+    const jsonBytes = Buffer.from(soundsToJson(updated), 'utf8')
     const jsonSha1 = createHash('sha1').update(jsonBytes).digest('hex')
     const previousJson = findAssetByName(assets, SOUNDS_ASSET_NAME)
     if (previousJson) await deleteAsset(previousJson)
@@ -103,10 +105,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       metadata(SOUNDS_MANIFEST_NAME, SOUNDS_PATH, jsonSha1)
     )
 
+    const pack = await publishResourcePack(release, assets, updated, { id, bytes })
+
     return json({
       success: true,
-      sound: { id, assetName: oggName, command: `/playsound aurora_vicky:${id} @a` },
-      sounds: withSound(sounds, id)
+      sound: { id, assetName: oggName, command: `/playsound aurora_mortis:${id} @a` },
+      pack,
+      sounds: updated
     })
   } catch (err) {
     return json({ success: false, message: safeErrorMessage(err) }, { status: 500 })
@@ -152,7 +157,9 @@ export const DELETE: RequestHandler = async ({ request, locals }) => {
       )
     }
 
-    return json({ success: true, sounds: remaining })
+    const pack = await publishResourcePack(release, assets, remaining)
+
+    return json({ success: true, pack, sounds: remaining })
   } catch (err) {
     return json({ success: false, message: safeErrorMessage(err) }, { status: 500 })
   }
