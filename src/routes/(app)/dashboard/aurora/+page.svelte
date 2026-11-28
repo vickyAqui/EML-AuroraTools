@@ -41,6 +41,8 @@
   let busy = $state(false)
   let refreshing = $state(false)
   let search = $state('')
+  // Muda a cada cópia para forçar o cliente a reiniciar o áudio, não continuar uma execução antiga.
+  let liveNonce = $state(Date.now())
 
   const visibleAssets = $derived.by(() => {
     const term = search.trim().toLowerCase()
@@ -80,8 +82,20 @@
     return assets.find((asset) => asset.assetName === assetName)?.url ?? `${data.baseUrl}/${assetName}`
   }
 
+  /**
+   * O sufixo `?t=` cria uma URL nova por execução. Sem ele, o plugin continua a
+   * execução anterior do mesmo som e o cliente pode ignorar o play quando o
+   * tempo decorrido já passou da duração conhecida do áudio.
+   */
   function liveCommand(id: string): string {
-    return `/soundtrackplugin play @a ${id} url ${soundUrl(id)}`
+    const url = soundUrl(id)
+    const separator = url.includes('?') ? '&' : '?'
+    return `/soundtrackplugin play @a ${id} url ${url}${separator}t=${liveNonce}`
+  }
+
+  async function copyFreshLiveCommand(id: string): Promise<void> {
+    liveNonce = Date.now()
+    await copyCommand(liveCommand(id))
   }
 
   $effect(() => {
@@ -455,10 +469,13 @@
               <div class="sound-command">
                 <strong>Tocar agora (sem relançar)</strong>
                 <code>{liveCommand(id)}</code>
-                <small>Recurso /playsound: <code>/playsound aurora_vicky:{id} @a</code> (só após abrir pelo launcher)</small>
+                <small>
+                  Copiar gera uma URL nova e reinicia o som. Para tocar pelo resource pack:
+                  <code>/playsound aurora_vicky:{id} @a</code> (só após abrir pelo launcher).
+                </small>
               </div>
               <div class="sound-actions">
-                <button class="secondary" onclick={() => copyCommand(liveCommand(id))}>
+                <button class="secondary" onclick={() => copyFreshLiveCommand(id)}>
                   <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar comando
                 </button>
                 <button class="secondary" onclick={() => copyCommand(`/playsound aurora_vicky:${id} @a`)}>
