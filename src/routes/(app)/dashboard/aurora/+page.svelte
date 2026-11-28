@@ -62,6 +62,28 @@
   const soundIds = $derived(Object.keys(sounds).sort())
   const publishCount = $derived(buildPublishFiles().length)
 
+  /** Mesmo nome de asset usado por `soundAssetName()` no painel. */
+  function soundAssetName(id: string): string {
+    return `${SOUND_FILES_PATH}${id}.ogg`
+      .replace(/[^\w.-]+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '')
+  }
+
+  /**
+   * O Soundtrackplayer toca direto da URL, sem resource pack nem relançar o jogo.
+   * Usamos o `browser_download_url` do asset (ele muda quando o som é reenviado),
+   * o que evita o cache do cliente devolver áudio antigo.
+   */
+  function soundUrl(id: string): string {
+    const assetName = soundAssetName(id)
+    return assets.find((asset) => asset.assetName === assetName)?.url ?? `${data.baseUrl}/${assetName}`
+  }
+
+  function liveCommand(id: string): string {
+    return `/soundtrackplugin play @a ${id} url ${soundUrl(id)}`
+  }
+
   $effect(() => {
     assets = data.assets
     manifest = data.manifest
@@ -430,10 +452,17 @@
         <ul class="sound-list">
           {#each soundIds as id (id)}
             <li>
-              <code>/playsound aurora_vicky:{id} @a</code>
+              <div class="sound-command">
+                <strong>Tocar agora (sem relançar)</strong>
+                <code>{liveCommand(id)}</code>
+                <small>Recurso /playsound: <code>/playsound aurora_vicky:{id} @a</code> (só após abrir pelo launcher)</small>
+              </div>
               <div class="sound-actions">
+                <button class="secondary" onclick={() => copyCommand(liveCommand(id))}>
+                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar comando
+                </button>
                 <button class="secondary" onclick={() => copyCommand(`/playsound aurora_vicky:${id} @a`)}>
-                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar
+                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /playsound
                 </button>
                 <button
                   class="secondary danger"
@@ -467,8 +496,10 @@
         </label>
       </div>
       <p class="hint">
-        Para usar o som, rode o comando listado acima no chat de quem tem permissão ou em um bloco de comando.
-        Depois de enviar, clique em <strong>Publicar modpack.json</strong>. Na próxima abertura pelo launcher o som já estará disponível.
+        Para tocar <strong>agora, para quem já está no jogo</strong>, copie o comando acima e rode no console do
+        servidor (ou no chat de quem tem permissão). Ele usa o Soundtrackplayer em modo <code>url</code>: o cliente
+        baixa o áudio direto da release, sem resource pack, sem <code>/reload</code> e sem relançar o modpack.
+        Clique em <strong>Publicar modpack.json</strong> para que jogadores que entrarem depois também recebam o arquivo.
       </p>
       <button class="primary" onclick={uploadSound} disabled={busy || !soundFile || !soundId}>
         <i class="fa-solid fa-volume-up"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Enviar som'}
@@ -717,6 +748,23 @@
           font-family: var(--font-mono);
           font-size: 12px;
         }
+      }
+    }
+
+    div.sound-command {
+      align-items: flex-start;
+      display: flex;
+      flex: 1 1 100%;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+
+      code {
+        overflow-wrap: anywhere;
+      }
+
+      small {
+        color: var(--text-muted);
       }
     }
 
