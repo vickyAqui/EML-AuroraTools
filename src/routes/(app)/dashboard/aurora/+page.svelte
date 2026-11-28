@@ -254,7 +254,7 @@
       soundId = ''
       soundFile = null
       if (soundInput) soundInput.value = ''
-      success = `Som ${id} enviado. Clique em Publicar modpack.json para levar o som ao jogo.`
+      success = `Som ${id} enviado. Use “Copiar comando” para tocar agora; publique o modpack.json só para quem entrar depois usar /playsound.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
