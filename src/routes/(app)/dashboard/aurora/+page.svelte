@@ -24,11 +24,12 @@
   }
 
   type ManifestData = { files: ManifestFile[] }
-  type SoundMap = Record<string, { category?: string; sounds?: unknown[] }>
+  type SoundMap = Record<
+    string,
+    { category?: string; sounds?: unknown[]; size?: number; sha1?: string; updatedAt?: string }
+  >
 
   const SOUND_ID_PATTERN = /^[a-z0-9_]+$/
-  const SOUNDS_PATH = 'kubejs/assets/aurora_vicky/'
-  const SOUND_FILES_PATH = `${SOUNDS_PATH}sounds/`
 
   let { data }: PageProps = $props()
   let assets = $state<AssetRow[]>(untrack(() => data.assets))
@@ -62,26 +63,6 @@
   const soundIds = $derived(Object.keys(sounds).sort())
   const publishCount = $derived(buildPublishFiles().length)
 
-  /** Mesmo nome de asset usado por `soundAssetName()` no painel. */
-  function soundAssetName(id: string): string {
-    return `${SOUND_FILES_PATH}${id}.ogg`
-      .replace(/[^\w.-]+/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/^_|_$/g, '')
-  }
-
-  /** URL do resource pack gerado a cada upload. O plugin usa essa URL no /aurorasounds sync. */
-  const packAsset = $derived(assets.find((asset) => asset.assetName === 'aurora_mortis_pack.zip'))
-
-  /** Toca em tempo real para todos; o som já está no client via resource pack. */
-  function liveCommand(id: string): string {
-    return `/aurorasounds play ${id}`
-  }
-
-  function syncCommand(): string {
-    return '/aurorasounds sync'
-  }
-
   $effect(() => {
     assets = data.assets
     manifest = data.manifest
@@ -114,16 +95,19 @@
       .join('')
   }
 
-  async function regeneratePack(): Promise<void> {
+  async function soundAction(id: string, action: 'PLAY' | 'STOP'): Promise<void> {
     busy = true
     error = ''
     success = ''
     try {
-      const response = await fetch('/api/aurora/sounds/pack', { method: 'POST' })
+      const response = await fetch('/api/aurora/sounds/action', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action, id })
+      })
       const body = await response.json()
-      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao gerar o resource pack.')
-      await refresh(false)
-      success = 'Resource pack regenerado. Rode /aurorasounds sync no servidor.'
+      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o comando.')
+      success = action === 'PLAY' ? `Tocando ${id}.` : `Som ${id} parado.`
     } catch (err) {
       error = messageFrom(err)
     } finally {
@@ -184,18 +168,7 @@
     }
   }
 
-  function isManagedSound(asset: AssetRow): boolean {
-    return (
-      (asset.path === SOUNDS_PATH && asset.name === 'sounds.json') ||
-      (asset.path === SOUND_FILES_PATH && asset.name.toLowerCase().endsWith('.ogg'))
-    )
-  }
-
   async function remove(asset: AssetRow): Promise<void> {
-    if (isManagedSound(asset)) {
-      error = 'Sons da Aurora devem ser removidos na seção "Sons do Aurora".'
-      return
-    }
     if (!confirm(`Remover "${asset.name}" da release?`)) return
 
     busy = true
@@ -251,11 +224,10 @@
       const body = await response.json()
       if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o som.')
 
-      sounds = body.sounds as SoundMap
       soundId = ''
       soundFile = null
       if (soundInput) soundInput.value = ''
-      success = `Som ${id} enviado e resource pack atualizado. Rode /aurorasounds sync no servidor, depois /aurorasounds play ${id}.`
+      success = `Som ${id} enviado para a host. Clique em Tocar quando quiser.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
@@ -265,7 +237,7 @@
   }
 
   async function removeSound(id: string): Promise<void> {
-    if (!confirm(`Remover o som "${id}" da release?`)) return
+    if (!confirm(`Remover o som "${id}" da host?`)) return
 
     busy = true
     error = ''
@@ -276,22 +248,12 @@
       const body = await response.json()
       if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o som.')
 
-      sounds = body.sounds as SoundMap
-      success = `Som ${id} removido e resource pack atualizado. Rode /aurorasounds sync no servidor.`
+      success = `Som ${id} será removido da host.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
     } finally {
       busy = false
-    }
-  }
-
-  async function copyCommand(command: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(command)
-      success = 'Comando copiado.'
-    } catch {
-      error = 'Não foi possível copiar. Selecione o texto manualmente.'
     }
   }
 
@@ -454,26 +416,10 @@
         <h3>Sons do Aurora <span class="count">{soundIds.length}</span></h3>
       </div>
       <p>
-        Envie um <code>.ogg</code> com um ID simples. O painel publica o arquivo, gera o resource pack
-        <code>aurora_mortis_pack.zip</code> e mantém o <code>sounds.json</code> com os eventos
-        <code>aurora_mortis:&lt;id&gt;</code>. No servidor, use <code>/aurorasounds sync</code> para baixar o
-        pack, salvar uma cópia na host e enviá-lo a todos. Depois <code>/aurorasounds play &lt;id&gt;</code>
-        toca em tempo real, sem relançar o modpack.
+        Envie um <code>.ogg</code> com um ID simples. O painel envia o arquivo para a <strong>host</strong>,
+        que é o único lugar onde ele fica salvo. O cliente não grava nada e não usa resource pack.
+        Use os botões abaixo para tocar ou parar em tempo real, sem console e sem relançar o modpack.
       </p>
-
-      {#if packAsset}
-        <p class="hint">
-          Resource pack: <code>{packAsset.url}</code> · SHA-1 <code>{packAsset.sha1.slice(0, 12)}</code>
-        </p>
-        <p>
-          <button class="secondary" onclick={() => copyCommand(syncCommand())}>
-            <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /aurorasounds sync
-          </button>
-          <button class="secondary" onclick={regeneratePack} disabled={busy || refreshing}>
-            <i class="fa-solid fa-rotate"></i>&nbsp;&nbsp;Regenerar resource pack
-          </button>
-        </p>
-      {/if}
 
       {#if soundsError}
         <p class="feedback error" role="alert">{soundsError}</p>
@@ -482,21 +428,21 @@
       {#if soundIds.length > 0}
         <ul class="sound-list">
           {#each soundIds as id (id)}
+            {@const info = sounds[id]}
             <li>
               <div class="sound-command">
-                <strong>Tocar agora</strong>
-                <code>{liveCommand(id)}</code>
+                <strong>{id}</strong>
+                <code>{formatSize(info?.size ?? 0)}</code>
                 <small>
-                  No cliente o evento fica disponível como
-                  <code>/playsound aurora_mortis:{id} master @a</code> assim que o resource pack for aplicado.
+                  SHA-1 {info?.sha1?.slice(0, 12) ?? '—'} · salvo apenas na host
                 </small>
               </div>
               <div class="sound-actions">
-                <button class="secondary" onclick={() => copyCommand(liveCommand(id))}>
-                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar comando
+                <button class="primary" onclick={() => soundAction(id, 'PLAY')} disabled={busy}>
+                  <i class="fa-solid fa-play"></i>&nbsp;&nbsp;Tocar
                 </button>
-                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_mortis:${id} master @a`)}>
-                  <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /playsound
+                <button class="secondary" onclick={() => soundAction(id, 'STOP')} disabled={busy}>
+                  <i class="fa-solid fa-stop"></i>&nbsp;&nbsp;Parar
                 </button>
                 <button
                   class="secondary danger"
@@ -511,7 +457,7 @@
           {/each}
         </ul>
       {:else}
-        <p class="hint">Nenhum som publicado ainda.</p>
+        <p class="hint">Nenhum som enviado para a host ainda.</p>
       {/if}
 
       <div class="form-grid">
@@ -529,14 +475,8 @@
           />
         </label>
       </div>
-      <p class="hint">
-        Para tocar <strong>agora, para quem já está no jogo</strong>, copie o comando acima e rode no console do
-        servidor (ou no chat de quem tem permissão). Ele usa o Soundtrackplayer em modo <code>url</code>: o cliente
-        baixa o áudio direto da release, sem resource pack, sem <code>/reload</code> e sem relançar o modpack.
-        Clique em <strong>Publicar modpack.json</strong> para que jogadores que entrarem depois também recebam o arquivo.
-      </p>
       <button class="primary" onclick={uploadSound} disabled={busy || !soundFile || !soundId}>
-        <i class="fa-solid fa-volume-up"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Enviar som'}
+        <i class="fa-solid fa-volume-up"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Publicar e sincronizar'}
       </button>
     </section>
 

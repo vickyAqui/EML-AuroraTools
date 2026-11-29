@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit'
 import type { PageServerLoad } from './$types'
 import { hasAuroraAccess, toAssetView } from '$lib/server/aurora'
-import { readSounds } from '$lib/server/aurora-sounds'
+import { listSounds } from '$lib/server/aurora-sounds-host'
 import { getAuroraOverview, getGithubSettings, safeErrorMessage } from '$lib/server/github-storage'
 
 export const load = (async ({ locals }) => {
@@ -23,13 +23,12 @@ export const load = (async ({ locals }) => {
 
   try {
     const overview = await getAuroraOverview()
-    let sounds = {}
-    let soundsError = ''
-    try {
-      sounds = await readSounds(overview.assets)
-    } catch (err) {
-      soundsError = safeErrorMessage(err)
-    }
+    const sounds = Object.fromEntries(
+      listSounds().map((sound) => [
+        sound.id,
+        { size: sound.size, sha1: sound.sha1, updatedAt: sound.updatedAt }
+      ])
+    )
 
     return {
       ...settings,
@@ -37,7 +36,7 @@ export const load = (async ({ locals }) => {
       assets: overview.assets.map((asset) => toAssetView(asset, overview.manifest)),
       manifest: overview.manifest,
       sounds,
-      soundsError,
+      soundsError: '',
       error: null
     }
   } catch (err) {
