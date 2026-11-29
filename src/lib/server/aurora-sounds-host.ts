@@ -100,6 +100,25 @@ export function listSounds(): SoundInfo[] {
   return [...sounds.values()].sort((a, b) => a.id.localeCompare(b.id))
 }
 
+/** A host informa quais arquivos realmente estão nela, sem enviar os bytes. */
+export function reportSounds(items: Array<{ id: string; sha1: string; size: number }>): void {
+  const reported = new Set<string>()
+  for (const item of items) {
+    if (!/^[a-z0-9_]+$/.test(item.id) || !/^[0-9a-f]{40}$/i.test(item.sha1)) continue
+    reported.add(item.id)
+    const previous = sounds.get(item.id)
+    sounds.set(item.id, {
+      id: item.id,
+      sha1: item.sha1.toLowerCase(),
+      size: item.size,
+      updatedAt: previous?.updatedAt ?? new Date().toISOString()
+    })
+  }
+  for (const id of sounds.keys()) {
+    if (!reported.has(id)) sounds.delete(id)
+  }
+}
+
 export function sha1Hex(bytes: Buffer): string {
   return createHash('sha1').update(bytes).digest('hex')
 }
