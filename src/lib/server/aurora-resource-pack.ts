@@ -50,6 +50,18 @@ export function resourcePackSoundsJson(sounds: SoundMap): string {
       category: 'player',
       sounds: [{ name: `${RESOURCE_PACK_NAMESPACE}:${id}`, stream: false }]
     }
+
+    // IDs antigos ja vinham com o prefixo no nome do arquivo. Mantemos o
+    // atalho sem prefixo para nao quebrar quem chamava `playsound ...:entrada`.
+    const legacyId = id.startsWith('aurora_mortis_')
+      ? id.slice('aurora_mortis_'.length)
+      : null
+    if (legacyId && !sounds[legacyId]) {
+      result[legacyId] = {
+        category: 'player',
+        sounds: [{ name: `${RESOURCE_PACK_NAMESPACE}:${id}`, stream: false }]
+      }
+    }
   }
   return `${JSON.stringify(result, null, 2)}\n`
 }

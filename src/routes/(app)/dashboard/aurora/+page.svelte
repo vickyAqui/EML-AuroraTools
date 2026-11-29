@@ -487,15 +487,15 @@
                 <strong>Tocar agora</strong>
                 <code>{liveCommand(id)}</code>
                 <small>
-                  No cliente o evento fica disponível como <code>/playsound aurora_mortis:{id} @a</code>
-                  assim que o resource pack for aplicado.
+                  No cliente o evento fica disponível como
+                  <code>/playsound aurora_mortis:{id} master @a</code> assim que o resource pack for aplicado.
                 </small>
               </div>
               <div class="sound-actions">
                 <button class="secondary" onclick={() => copyCommand(liveCommand(id))}>
                   <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar comando
                 </button>
-                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_mortis:${id} @a`)}>
+                <button class="secondary" onclick={() => copyCommand(`/playsound aurora_mortis:${id} master @a`)}>
                   <i class="fa-solid fa-copy"></i>&nbsp;&nbsp;Copiar /playsound
                 </button>
                 <button
