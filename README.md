@@ -46,11 +46,12 @@ Files Updater nativo: o launcher lê a mesma lista de arquivos que usaria no fal
 
 ### Sons
 
-A seção **Sons do Aurora** recebe um ID e um `.ogg`, grava o arquivo em
-`kubejs/assets/aurora_vicky/sounds/<id>.ogg` e mantém o
-`kubejs/assets/aurora_vicky/sounds.json`. Depois basta publicar o `modpack.json`: o launcher
-baixa os arquivos como `CONFIG` e o KubeJS os carrega no cliente, sem resource pack manual,
-rebuild do jar ou reload do servidor. O comando gerado é `/playsound aurora_vicky:<id> @a`.
+A seção **Sons do Aurora** recebe um ID e um `.ogg`, calcula o SHA-1 e enfileira o envio
+para a **host**, que é o único lugar onde o áudio fica salvo
+(`plugins/AuroraSounds/audio/<id>.ogg`). O plugin consulta a fila com token e entrega os
+bytes ao mod cliente pelo canal `aurora_mortis:sounds`. O cliente guarda só em memória e
+toca direto no OpenAL: sem resource pack, sem `sounds.json`, sem gravar arquivo e sem
+relançar o modpack. Use os botões **Tocar** e **Parar** no painel.
 
 ### Variáveis de ambiente
 
@@ -63,6 +64,7 @@ Configure no painel do host (ou no `.env` local), **nunca no repositório, no ch
 | `MODPACK_TAG` | não | Tag da release. Default: `modpack`. |
 | `GITHUB_API_URL` | não | Endpoint da API, para GitHub Enterprise. Default: `https://api.github.com`. |
 | `DATABASE_URL` | sim | `postgresql://…` do Postgres (Neon na nuvem). Continua guardando usuários, PIN e permissões. |
+| `AURORA_SOUNDS_HOST_TOKEN` | sim (para Sons) | Segredo compartilhado com `panel-token` no `config.yml` do plugin AuroraSounds na host. Nunca colar no chat ou versionar. |
 | `ORIGIN` | não no Render | No Render é detectado automaticamente via `RENDER_EXTERNAL_HOSTNAME`. Em outro host, defina a URL pública exata, ex.: `https://seu-painel.onrender.com`. |
 | `ALLOWED_ORIGINS` | não no Render | No Render recebe o mesmo valor de `ORIGIN`. Em outro host, use uma lista separada por vírgulas. |
 
@@ -80,9 +82,10 @@ O repositório já traz `render.yaml` e `render/Dockerfile` para o plano **free*
 1. Crie um banco Postgres gratuito no Neon e copie a connection string para `DATABASE_URL`.
 2. No Render, use **New › Blueprint** e aponte para `vickyAqui/EML-AuroraTools`. Ele cria o
    Web Service `aurora-admin` usando o Dockerfile do fork.
-3. Preencha apenas as variáveis marcadas para entrada manual: `DATABASE_URL` e `GH_TOKEN`.
-   `GH_TOKEN` entra como segredo, com `Contents: read/write` somente em
-   `vickyAqui/aurora-launcher`.
+3. Preencha apenas as variáveis marcadas para entrada manual: `DATABASE_URL`, `GH_TOKEN` e
+   `AURORA_SOUNDS_HOST_TOKEN`. `GH_TOKEN` entra como segredo, com `Contents: read/write`
+   somente em `vickyAqui/aurora-launcher`; o token de sons deve ser o mesmo configurado no
+   plugin da host.
 4. Não precisa preencher `ORIGIN` nem `ALLOWED_ORIGINS`: o entrypoint usa a URL HTTPS que o
    Render fornece em `RENDER_EXTERNAL_HOSTNAME`.
 5. Sem disco persistente: o Prisma cria/usa as tabelas no Neon; o modpack vive só no GitHub.
