@@ -24,18 +24,9 @@
   }
 
   type ManifestData = { files: ManifestFile[] }
-  type SoundMap = Record<
-    string,
-    { category?: string; sounds?: unknown[]; size?: number; sha1?: string; updatedAt?: string }
-  >
-
-  const SOUND_ID_PATTERN = /^[a-z0-9_]+$/
-
   let { data }: PageProps = $props()
   let assets = $state<AssetRow[]>(untrack(() => data.assets))
   let manifest = $state<ManifestData | null>(untrack(() => data.manifest))
-  let sounds = $state<SoundMap>(untrack(() => data.sounds ?? {}))
-  let soundsError = $state(untrack(() => data.soundsError ?? ''))
   let error = $state(untrack(() => data.error ?? ''))
   let success = $state('')
   let publishProblems = $state<string[]>([])
@@ -56,18 +47,11 @@
   let uploadType = $state<'MOD' | 'CONFIG'>('MOD')
   let fileInput = $state<HTMLInputElement | null>(null)
 
-  let soundId = $state('')
-  let soundFile = $state<File | null>(null)
-  let soundInput = $state<HTMLInputElement | null>(null)
-
-  const soundIds = $derived(Object.keys(sounds).sort())
   const publishCount = $derived(buildPublishFiles().length)
 
   $effect(() => {
     assets = data.assets
     manifest = data.manifest
-    sounds = data.sounds ?? {}
-    soundsError = data.soundsError ?? ''
     error = data.error ?? ''
   })
 
@@ -93,45 +77,6 @@
     return Array.from(new Uint8Array(digest))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('')
-  }
-
-  async function soundAction(id: string, action: 'PLAY' | 'STOP'): Promise<void> {
-    busy = true
-    error = ''
-    success = ''
-    try {
-      const response = await fetch('/api/aurora/sounds/action', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action, id })
-      })
-      const body = await response.json()
-      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o comando.')
-      success = action === 'PLAY' ? `Tocando ${id}.` : `Som ${id} parado.`
-    } catch (err) {
-      error = messageFrom(err)
-    } finally {
-      busy = false
-    }
-  }
-
-  async function refresh(announce = true): Promise<void> {
-    refreshing = true
-    try {
-      const response = await fetch('/api/aurora/assets')
-      const body = await response.json()
-      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao listar os assets.')
-      assets = body.assets as AssetRow[]
-      manifest = body.manifest as ManifestData | null
-      sounds = (body.sounds as SoundMap | undefined) ?? sounds
-      soundsError = body.soundsError ?? ''
-      error = ''
-      if (announce) success = 'Lista atualizada.'
-    } catch (err) {
-      error = messageFrom(err)
-    } finally {
-      refreshing = false
-    }
   }
 
   async function upload(): Promise<void> {
@@ -185,70 +130,6 @@
       if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o asset.')
 
       success = `${asset.name} removido da release.`
-      await refresh(false)
-    } catch (err) {
-      error = messageFrom(err)
-    } finally {
-      busy = false
-    }
-  }
-
-  async function uploadSound(): Promise<void> {
-    const id = soundId.trim().toLowerCase()
-    if (!SOUND_ID_PATTERN.test(id)) {
-      error = 'ID inválido. Use letras minúsculas, números e _.'
-      return
-    }
-    if (!soundFile) {
-      error = 'Escolha um arquivo .ogg.'
-      return
-    }
-    if (!soundFile.name.toLowerCase().endsWith('.ogg')) {
-      error = 'Sons da Aurora precisam ser .ogg (não .mp3).'
-      return
-    }
-
-    busy = true
-    error = ''
-    success = ''
-    publishProblems = []
-
-    try {
-      const sha1 = await sha1Of(soundFile)
-      const form = new FormData()
-      form.set('id', id)
-      form.set('file', soundFile, `${id}.ogg`)
-      form.set('sha1', sha1)
-
-      const response = await fetch('/api/aurora/sounds', { method: 'POST', body: form })
-      const body = await response.json()
-      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao enviar o som.')
-
-      soundId = ''
-      soundFile = null
-      if (soundInput) soundInput.value = ''
-      success = `Som ${id} enviado para a host. Clique em Tocar quando quiser.`
-      await refresh(false)
-    } catch (err) {
-      error = messageFrom(err)
-    } finally {
-      busy = false
-    }
-  }
-
-  async function removeSound(id: string): Promise<void> {
-    if (!confirm(`Remover o som "${id}" da host?`)) return
-
-    busy = true
-    error = ''
-    success = ''
-
-    try {
-      const response = await fetch(`/api/aurora/sounds?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
-      const body = await response.json()
-      if (!response.ok || !body.success) throw new Error(body.message ?? 'Falha ao remover o som.')
-
-      success = `Som ${id} será removido da host.`
       await refresh(false)
     } catch (err) {
       error = messageFrom(err)
@@ -409,75 +290,6 @@
         </table>
       </div>
       <p class="hint">O <code>modpack.json</code> é gerenciado pelo botão de publicação e não pode ser excluído aqui.</p>
-    </section>
-
-    <section class="section sounds">
-      <div class="section-heading">
-        <h3>Sons do Aurora <span class="count">{soundIds.length}</span></h3>
-      </div>
-      <p>
-        Envie um <code>.ogg</code> com um ID simples. O painel envia o arquivo para a <strong>host</strong>,
-        que é o único lugar onde ele fica salvo. O cliente não grava nada e não usa resource pack.
-        Use os botões abaixo para tocar ou parar em tempo real, sem console e sem relançar o modpack.
-      </p>
-
-      {#if soundsError}
-        <p class="feedback error" role="alert">{soundsError}</p>
-      {/if}
-
-      {#if soundIds.length > 0}
-        <ul class="sound-list">
-          {#each soundIds as id (id)}
-            {@const info = sounds[id]}
-            <li>
-              <div class="sound-command">
-                <strong>{id}</strong>
-                <code>{formatSize(info?.size ?? 0)}</code>
-                <small>
-                  SHA-1 {info?.sha1?.slice(0, 12) ?? '—'} · salvo apenas na host
-                </small>
-              </div>
-              <div class="sound-actions">
-                <button class="primary" onclick={() => soundAction(id, 'PLAY')} disabled={busy}>
-                  <i class="fa-solid fa-play"></i>&nbsp;&nbsp;Tocar
-                </button>
-                <button class="secondary" onclick={() => soundAction(id, 'STOP')} disabled={busy}>
-                  <i class="fa-solid fa-stop"></i>&nbsp;&nbsp;Parar
-                </button>
-                <button
-                  class="secondary danger"
-                  onclick={() => removeSound(id)}
-                  disabled={busy}
-                  aria-label={`Remover som ${id}`}
-                >
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="hint">Nenhum som enviado para a host ainda.</p>
-      {/if}
-
-      <div class="form-grid">
-        <label>
-          <span>ID do som</span>
-          <input type="text" bind:value={soundId} placeholder="entrada" />
-        </label>
-        <label>
-          <span>Arquivo .ogg</span>
-          <input
-            bind:this={soundInput}
-            type="file"
-            accept=".ogg,audio/ogg"
-            onchange={(e) => (soundFile = e.currentTarget.files?.[0] ?? null)}
-          />
-        </label>
-      </div>
-      <button class="primary" onclick={uploadSound} disabled={busy || !soundFile || !soundId}>
-        <i class="fa-solid fa-volume-up"></i>&nbsp;&nbsp;{busy ? 'Enviando…' : 'Publicar e sincronizar'}
-      </button>
     </section>
 
     <section class="section">
@@ -694,62 +506,6 @@
 
       li {
         margin: 3px 0;
-      }
-    }
-
-    ul.sound-list {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-control);
-      list-style: none;
-      margin: 18px 0 0;
-      padding: 0;
-
-      li {
-        align-items: center;
-        border-bottom: 1px solid var(--hairline);
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        justify-content: space-between;
-        padding: 10px 14px;
-
-        &:last-child {
-          border-bottom: 0;
-        }
-
-        code {
-          color: var(--glacier);
-          font-family: var(--font-mono);
-          font-size: 12px;
-        }
-      }
-    }
-
-    div.sound-command {
-      align-items: flex-start;
-      display: flex;
-      flex: 1 1 100%;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-
-      code {
-        overflow-wrap: anywhere;
-      }
-
-      small {
-        color: var(--text-muted);
-      }
-    }
-
-    div.sound-actions {
-      display: flex;
-      gap: 8px;
-
-      button {
-        margin: 0;
-        min-height: 30px;
-        padding: 5px 10px;
       }
     }
 
