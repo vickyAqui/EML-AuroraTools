@@ -32,6 +32,12 @@
 
   <div>
     <div class="language">
+      <button type="button" class="secondary" class:selected={setupData.language === 'pt'} id="pt-button" onclick={() => switchLanguage('pt')}>
+        <p>
+          <span class="flag-badge" aria-hidden="true">PT</span>
+          Português
+        </p>
+      </button>
       <button type="button" class="secondary" class:selected={setupData.language === 'en'} id="en-button" onclick={() => switchLanguage('en')}>
         <p>
           <img src="/images/flags/en.png" alt="English flag" />
@@ -88,7 +94,7 @@
   @use '../../../static/scss/setup.scss';
 
   div.language {
-    width: 650px;
+    width: min(650px, 100%);
     margin: 0 auto;
     display: flex;
     margin-bottom: 30px;
@@ -101,7 +107,7 @@
       padding: 0;
       margin: 0;
       text-align: left;
-      width: 200px;
+      width: min(200px, 100%);
 
       &:hover img {
         filter: brightness(115%);
@@ -127,6 +133,21 @@
         border-radius: 4px;
         margin-right: 20px;
         transition: all 0.3s ease;
+      }
+
+      span.flag-badge {
+        align-items: center;
+        background: linear-gradient(135deg, #1a9e54, #f7d117);
+        border-radius: 4px;
+        color: #0b3d24;
+        display: inline-flex;
+        font-size: 15px;
+        font-weight: 700;
+        height: 40px;
+        justify-content: center;
+        margin-right: 20px;
+        vertical-align: middle;
+        width: 70px;
       }
 
       p {

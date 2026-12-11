@@ -14,6 +14,7 @@
 
   let password = $state('')
   let username = $state('')
+  let showPassword = $state(false)
 
   const enhanceForm: SubmitFunction = ({ formData }) => {
     showLoader = true
@@ -47,12 +48,41 @@
   <p>Painel da equipe Aurora Studios</p>
 
   <label for="username">{$l.common.username}</label>
-  <input type="text" id="username" name="username" autocomplete="username" bind:value={username} />
+  <input
+    type="text"
+    id="username"
+    name="username"
+    autocomplete="username"
+    autocapitalize="off"
+    autocorrect="off"
+    required
+    bind:value={username}
+  />
 
   <label for="password">{$l.common.password}</label>
-  <input type="password" id="password" name="password" autocomplete="current-password" bind:value={password} />
+  <div class="password-field">
+    <input
+      type={showPassword ? 'text' : 'password'}
+      id="password"
+      name="password"
+      autocomplete="current-password"
+      required
+      bind:value={password}
+    />
+    <button
+      type="button"
+      class="toggle-password"
+      onclick={() => (showPassword = !showPassword)}
+      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+      title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+    >
+      <i class="fa-solid" class:fa-eye-slash={showPassword} class:fa-eye={!showPassword}></i>
+    </button>
+  </div>
 
-  <button type="submit" class="primary">{$l.auth.login}</button>
+  <button type="submit" class="primary" disabled={showLoader || !username || !password}>
+    {showLoader ? 'Entrando…' : $l.auth.login}
+  </button>
   <p class="center">
     <a class="small-link" href="/register">{$l.auth.createAccount}</a>
   </p>
@@ -64,4 +94,22 @@
 
 <style lang="scss">
   @use '../../../../static/scss/login.scss';
+
+  div.password-field {
+    align-items: stretch;
+    display: flex;
+    gap: 8px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button.toggle-password {
+      flex: 0 0 44px;
+      margin-top: 6px;
+      min-height: 0;
+      padding: 0;
+    }
+  }
 </style>

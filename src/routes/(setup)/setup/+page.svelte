@@ -84,6 +84,12 @@
   <span>Aurora Studios</span>
 </div>
 
+<p class="welcome-note">
+  Você está na primeira tela do Aurora Admin. É aqui que se cria a conta de administradora quando o painel ainda
+  não foi configurado neste endereço. Se o seu painel já está publicado (no Render, por exemplo), abra o endereço
+  publicado dele e entre pelo login — esta tela não aparece lá.
+</p>
+
 <div class="progress">
   <span class:step-0={step == 0} class:step-1={step == 1} class:step-2={step == 2} class:step-3={step == 3} class:step-4={step == 4}></span>
 </div>
@@ -116,6 +122,16 @@
 {/if}
 
 <style lang="scss">
+  p.welcome-note {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 14px auto 0;
+    max-width: 560px;
+    padding: 0 20px;
+    text-align: center;
+  }
+
   div.brand {
     align-items: center;
     display: flex;

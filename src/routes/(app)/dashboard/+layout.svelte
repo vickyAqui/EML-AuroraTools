@@ -66,8 +66,13 @@
   }
 
   @media (max-width: 900px) {
+    div.nav {
+      flex-basis: 76px;
+      width: 76px;
+    }
+
     div.content {
-      padding: 32px 24px 20px;
+      padding: 28px 18px 20px;
     }
   }
 </style>

@@ -65,14 +65,16 @@
   </div>
 </div>
 
-<a class="main-action" href="/dashboard/aurora">
-  <i class="fa-solid fa-star"></i>
-  <span class="text">
-    <strong>Aurora Admin</strong>
-    <small>Envie mods e configurações, depois publique o modpack.json da release.</small>
-  </span>
-  <span class="go">Abrir painel</span>
-</a>
+{#if user.p_filesUpdater > 0 || user.isAdmin}
+  <a class="main-action" href="/dashboard/aurora">
+    <i class="fa-solid fa-star"></i>
+    <span class="text">
+      <strong>Aurora Admin</strong>
+      <small>Envie mods e configurações, depois publique o modpack.json da release.</small>
+    </span>
+    <span class="go">Abrir painel</span>
+  </a>
+{/if}
 
 <div class="shortcuts">
   {#if user.profilePermissions.length > 0 || user.isAdmin}

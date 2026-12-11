@@ -153,6 +153,48 @@
       .collapse {
         align-self: center;
       }
+
+      div.account-dropdown {
+        width: 210px;
+      }
+    }
+  }
+
+  /* No celular a barra vira uma trilha só de ícones: o conteúdo ganha a largura da tela. */
+  @media (max-width: 900px) {
+    nav {
+      padding: 20px 10px 14px;
+      width: 76px;
+
+      .brand span,
+      .links a span,
+      .account .username,
+      .account > i.fa-chevron-up {
+        display: none;
+      }
+
+      .brand img,
+      .links a,
+      .account {
+        justify-content: center;
+      }
+
+      .links a i,
+      .account i {
+        margin-right: 0;
+      }
+
+      .links a {
+        padding: 9px 6px;
+      }
+
+      button.collapse {
+        display: none;
+      }
+
+      div.account-dropdown {
+        width: 210px;
+      }
     }
   }
 

@@ -105,7 +105,7 @@ export default {
       other: `I speak another language.`,
       modal: {
         title: `You speak another language?`,
-        content: `EML AdminTool is currently available in only five languages.<br>
+        content: `EML AdminTool is currently available in several languages.<br>
 However, we are thrilled to see that this project is reaching more and more people in different countries!<br>
 <br>
 Therefore, if you would like to help us translate EML AdminTool, you can find the JSON files on our GitHub and a guide on how to submit your translation. If it is accepted, it will be included as a default option in a future version of EML AdminTool!`,

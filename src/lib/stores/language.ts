@@ -5,8 +5,9 @@ import da from '../locales/da'
 import de from '../locales/de'
 import it from '../locales/it'
 import ja from '../locales/ja'
+import pt from '../locales/pt'
 
-const languages = { en, fr, da, de, it, ja }
+const languages = { en, fr, da, de, it, ja, pt }
 
 export type LanguageCode = keyof typeof languages
 export const currentLanguage: Writable<LanguageCode> = writable<LanguageCode>('en')

@@ -23,6 +23,9 @@ import { protectedProfilesCache } from '$lib/server/profile'
 
 const DEFAULT_ORIGINS = ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://localhost:5173']
 const filesDir = path.resolve(process.cwd(), 'files')
+// A prévia local (e a primeira instalação) ainda não tem banco configurado:
+// esse aquecimento não pode derrubar o servidor antes de qualquer tela aparecer.
+let protectedProfilesLoaded = false
 await initProtectedProfiles()
 
 const app: Handle = async ({ event, resolve }) => {
@@ -150,10 +153,12 @@ async function handleSecurityBlocking(event: RequestEvent) {
   }
 
   if (pathname.startsWith('/files/')) {
+    // Se o aquecimento inicial falhou (banco fora do ar na abertura), tenta de novo agora.
+    if (!protectedProfilesLoaded) await initProtectedProfiles()
     const parts = pathname.split('/')
     if (parts.length >= 4) {
       const slug = parts[3]
-      
+
       if (protectedProfilesCache.has(slug)) {
         const token = getBearerToken(event.request)
         const session = event.cookies.get('session')
@@ -336,6 +341,10 @@ function getUserInfo(user: User, profilePermissions: { profileId: string; name: 
 }
 
 async function initProtectedProfiles() {
+  // Sem configuração/banco (prévia local, primeira instalação) a lista fica vazia
+  // e o site consegue abrir a tela de setup em vez de cair logo na abertura.
+  if (!checkIsConfigured()) return
+
   try {
     const profiles = await db.profile.findMany({
       where: { visibility: ProfileVisibility.PROTECTED },
@@ -346,9 +355,11 @@ async function initProtectedProfiles() {
     profiles.forEach((profile) => {
       protectedProfilesCache.add(profile.slug)
     })
+    protectedProfilesLoaded = true
   } catch (err) {
-    console.error('Unknown database error:', err)
-    throw error(500, { message: NotificationCode.DATABASE_ERROR })
+    // Não derruba o servidor: o erro é registrado e a próxima leitura de
+    // arquivo protegido tenta preencher a lista de novo (ver handleSecurityBlocking).
+    console.error('Não foi possível carregar os perfis protegidos agora (seguindo sem eles):', err)
   }
 }
 
