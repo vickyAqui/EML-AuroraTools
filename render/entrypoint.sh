@@ -23,10 +23,14 @@ if [ -z "$ALLOWED_ORIGINS" ] && [ -n "$ORIGIN" ]; then
 fi
 
 echo "Aplicando schema do banco..."
-npx dotenv run -f /app/.env -- npx prisma db push --accept-data-loss
+if ! npx dotenv run -f /app/.env -- npx prisma db push --accept-data-loss; then
+  echo "AVISO: banco indisponivel agora; seguindo para iniciar o painel (schema sera aplicado no proximo boot)."
+fi
 
 echo "Aplicando migrações de dados..."
-npx dotenv run -f /app/.env -- node /app/migration-scripts/migrate.js
+if ! npx dotenv run -f /app/.env -- node /app/migration-scripts/migrate.js; then
+  echo "AVISO: migracoes nao aplicadas agora (banco indisponivel); seguindo para iniciar o painel."
+fi
 
 echo "Iniciando Aurora Admin na porta $PORT..."
 exec npm run serve
