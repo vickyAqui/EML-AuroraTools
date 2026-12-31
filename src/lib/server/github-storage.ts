@@ -10,12 +10,15 @@
  * O token nunca é devolvido ao navegador, incluído em logs ou usado em mensagens de erro.
  * Os uploads usam `uploads.github.com`, como o script `publish-modpack.mjs` do launcher.
  */
+
 import {
   MANIFEST_ASSET,
   type Manifest,
   type ManifestEntry,
   type ManifestType
 } from './modpack-manifest'
+
+import { createHash } from 'node:crypto'
 
 const DEFAULT_API_URL = 'https://api.github.com'
 const UPLOADS_URL = 'https://uploads.github.com'
@@ -235,8 +238,7 @@ export async function downloadManifest(assets?: GitHubAsset[]): Promise<{ asset:
   return { asset, manifest }
 }
 
-/**
- * Faz upload de um asset para a release via uploads.github.com.
+/** Faz upload de um asset para la release via uploads.github.com.
  * Aceita Buffer/Uint8Array (128 MB cabem em memória), string, Blob ou stream.
  */
 export async function uploadAsset(
@@ -279,6 +281,81 @@ export async function uploadManifest(files: ManifestEntry[], release?: GitHubRel
   if (previous) await deleteAsset(previous)
 
   return uploadAsset(target, MANIFEST_ASSET, JSON.stringify({ files }, null, 2), 'application/json')
+}
+
+/**
+ * Resultado da verificação cruzada de um entry do manifesto
+ */
+export type ManifestVerification = {
+  ok: boolean
+  problems: string[]
+}
+
+/**
+ * Verifica se um entry do manifesto corresponde a um asset existente.
+ * Conferem SHA-1 e tamanho contra os bytes do asset na release.
+ */
+export async function verifyManifestEntry(
+  entry: ManifestEntry,
+  assets: GitHubAsset[]
+): Promise<ManifestVerification> {
+  const problems: string[] = []
+
+  if (!entry.type || entry.type === 'FOLDER') {
+    return { ok: true, problems: [] }
+  }
+
+  // Calcular o nome do asset esperado
+  const assetName = decodeURIComponent(entry.url.split('/').pop())
+  const asset = findAssetByName(assets, assetName)
+
+  if (!asset) {
+    problems.push(`Asset "${assetName}" não encontrado na release`)
+    return { ok: false, problems }
+  }
+
+  // Verificar tamanho
+  if (typeof entry.size === 'number' && entry.size !== asset.size) {
+    problems.push(`"${assetName}": tamanho no manifesto (${entry.size}) difere do asset (${asset.size})`)
+  }
+
+  // Verificar SHA-1 se houver metadados com SHA
+  const metadata = readAssetMetadata(asset)
+  if (metadata.sha1 && typeof entry.sha1 === 'string') {
+    // Baixar o asset para conferir o SHA
+    try {
+      const bytes = await downloadAsset(asset)
+      const actualSha1 = createHash('sha1').update(bytes).digest('hex')
+      if (actualSha1 !== entry.sha1) {
+        problems.push(`"${assetName}": SHA-1 do asset (${actualSha1.slice(0, 10)}...) difere do manifesto (${entry.sha1.slice(0, 10)}...)`)
+      }
+      if (typeof entry.size === 'number' && bytes.length !== entry.size) {
+        problems.push(`"${assetName}": tamanho real (${bytes.length}) difere do manifesto (${entry.size})`)
+      }
+    } catch (e) {
+      problems.push(`"${assetName}": falha ao baixar para verificar SHA`)
+    }
+  }
+
+  return { ok: problems.length === 0, problems }
+}
+
+/**
+ * Verifica cross-platform que todos os entries do manifesto correspondem a assets válidos.
+ * Bloqueia a publicação se houver inconsistências.
+ */
+export async function verifyManifestConsistency(files: ManifestEntry[]): Promise<string[]> {
+  const problems: string[] = []
+  const release = await getOrCreateRelease()
+  const assets = await listReleaseAssets(release)
+
+  for (const entry of files) {
+    if (!entry.name || !entry.url) continue
+    const result = await verifyManifestEntry(entry, assets)
+    if (!result.ok) problems.push(...result.problems)
+  }
+
+  return problems
 }
 
 export type AuroraOverview = {
